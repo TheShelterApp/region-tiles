@@ -3,7 +3,7 @@
   "id": "KGZ",
   "name": "Kyrgyzstan",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-11-02T00:00:00Z",
+  "until": "2026-12-03T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,7 +36,7 @@
     {"id":"iscgemsup610326333","time":"1907-09-15T19:13:33Z","mag":6.01,"place":"95 km SE of Kadzhi-Say, Kyrgyzstan","lat":41.471,"lon":77.902,"depth":15}
   ],
   "recent": [
-    {"id":"us6000tyqy","time":"2026-10-01T08:17:58Z","mag":4.5,"place":"50 km NNE of Jalal-Abad, Kyrgyzstan","lat":41.354,"lon":73.228,"depth":10},
+    {"id":"us7000txm2","time":"2026-11-03T21:44:13Z","mag":4.6,"place":"63 km ESE of Kyzyl-Eshme, Kyrgyzstan","lat":39.39,"lon":72.97,"depth":10},
     {"id":"us6000tk5x","time":"2026-08-12T07:14:51Z","mag":5,"place":"69 km E of Chayek, Kyrgyzstan","lat":42.005,"lon":75.354,"depth":10},
     {"id":"us7000sp8f","time":"2026-05-29T08:15:11Z","mag":4.6,"place":"31 km NNW of Kazarman, Kyrgyzstan","lat":41.66,"lon":73.869,"depth":10},
     {"id":"us6000rezr","time":"2025-10-05T20:28:59Z","mag":4.9,"place":"46 km NNE of Kanysh-Kyya, Kyrgyzstan","lat":42.158,"lon":71.288,"depth":10},

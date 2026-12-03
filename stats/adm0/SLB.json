@@ -3,15 +3,15 @@
   "id": "SLB",
   "name": "Solomon Islands",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-11-02T00:00:00Z",
+  "until": "2026-12-03T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
   "attribution": "Earthquake data: U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog (ComCat).",
-  "total": 7776,
+  "total": 7792,
   "histogram": {
     "startYear": 1500,
-    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,1,2,0,0,1,1,1,0,1,2,0,0,2,4,1,3,1,1,0,1,1,12,0,4,5,5,15,3,5,11,5,7,6,3,7,1,1,1,1,1,0,1,3,1,0,7,0,4,2,5,4,1,4,2,10,8,2,4,5,6,8,16,26,12,12,13,12,17,63,118,89,73,154,99,99,66,67,67,67,83,77,86,61,108,71,69,90,87,86,72,64,122,75,64,107,99,114,135,101,143,109,99,468,143,170,171,116,117,749,436,270,334,200,148,124,131,160,150,142,102,136,122]
+    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,1,2,0,0,1,1,1,0,1,2,0,0,2,4,1,3,1,1,0,1,1,12,0,4,5,5,15,3,5,11,5,7,6,3,7,1,1,1,1,1,0,1,3,1,0,7,0,4,2,5,4,1,4,2,10,8,2,4,5,6,8,16,26,12,12,13,12,17,63,118,89,73,154,99,99,66,67,67,67,83,77,86,61,108,71,69,90,87,86,72,64,122,75,64,107,99,114,135,101,143,109,99,468,143,170,171,116,117,749,436,270,334,200,148,124,131,160,150,142,102,136,138]
   },
   "largest": [
     {"id":"usp000f83m","time":"2007-04-01T20:39:58Z","mag":8.1,"place":"2007 Solomon Islands Earthquake","lat":-8.466,"lon":157.043,"depth":24},
@@ -36,25 +36,25 @@
     {"id":"iscgem776200","time":"1972-02-14T23:29:53Z","mag":7.4,"place":"96 km SE of Lata, Solomon Islands","lat":-11.421,"lon":166.334,"depth":102.6}
   ],
   "recent": [
-    {"id":"us7000tte4","time":"2026-10-27T02:02:55Z","mag":4.9,"place":"69 km WSW of Kirakira, Solomon Islands","lat":-10.668,"lon":161.319,"depth":35},
+    {"id":"us6000ueyv","time":"2026-12-02T03:18:47Z","mag":4.6,"place":"40 km WNW of Kirakira, Solomon Islands","lat":-10.298,"lon":161.584,"depth":71.3},
+    {"id":"us6000udt9","time":"2026-11-27T00:07:00Z","mag":5.1,"place":"107 km SSE of Auki, Solomon Islands","lat":-9.579,"lon":161.236,"depth":74.1},
+    {"id":"us6000ucxy","time":"2026-11-23T09:35:10Z","mag":4.5,"place":"Vanuatu region","lat":-13.702,"lon":170.871,"depth":651.7},
+    {"id":"us6000ucw1","time":"2026-11-23T03:07:52Z","mag":4.9,"place":"Vanuatu region","lat":-13.563,"lon":172.224,"depth":596},
+    {"id":"us6000ucvm","time":"2026-11-23T02:40:58Z","mag":6.5,"place":"Vanuatu region","lat":-13.585,"lon":172.267,"depth":598},
+    {"id":"us7000tyq5","time":"2026-11-17T02:00:17Z","mag":5,"place":"137 km SSE of Kirakira, Solomon Islands","lat":-11.529,"lon":162.55,"depth":10},
+    {"id":"us7000txbj","time":"2026-11-10T15:52:55Z","mag":4.8,"place":"20 km SSW of Lata, Solomon Islands","lat":-10.898,"lon":165.737,"depth":48.3},
+    {"id":"us7000tx8z","time":"2026-11-10T04:30:16Z","mag":4.7,"place":"54 km WSW of Lata, Solomon Islands","lat":-10.981,"lon":165.372,"depth":10},
+    {"id":"us7000tx8s","time":"2026-11-10T03:37:46Z","mag":5.3,"place":"22 km SW of Lata, Solomon Islands","lat":-10.855,"lon":165.643,"depth":10},
+    {"id":"us7000tx6j","time":"2026-11-09T18:51:45Z","mag":5,"place":"207 km E of Kirakira, Solomon Islands","lat":-10.536,"lon":163.814,"depth":10},
+    {"id":"us7000tx1p","time":"2026-11-09T05:16:56Z","mag":4.8,"place":"26 km SW of Lata, Solomon Islands","lat":-10.912,"lon":165.64,"depth":10},
+    {"id":"us7000tz03","time":"2026-11-09T03:48:18Z","mag":4.5,"place":"31 km SW of Lata, Solomon Islands","lat":-10.918,"lon":165.587,"depth":10},
+    {"id":"us7000tx16","time":"2026-11-09T03:34:58Z","mag":6.4,"place":"18 km SW of Lata, Solomon Islands","lat":-10.848,"lon":165.683,"depth":17},
+    {"id":"us7000txlq","time":"2026-11-03T16:53:41Z","mag":4.9,"place":"69 km WNW of Kirakira, Solomon Islands","lat":-10.233,"lon":161.33,"depth":91.8},
+    {"id":"us7000twl5","time":"2026-10-28T22:50:12Z","mag":4.5,"place":"195 km SE of Lata, Solomon Islands","lat":-11.915,"lon":167.118,"depth":169.7},
+    {"id":"us7000tte4","time":"2026-10-27T02:02:55Z","mag":4.9,"place":"60 km WSW of Kirakira, Solomon Islands","lat":-10.689,"lon":161.421,"depth":35},
     {"id":"us6000u1kv","time":"2026-10-11T14:07:20Z","mag":6.2,"place":"86 km SSE of Panguna, Papua New Guinea","lat":-7.048,"lon":155.75,"depth":31},
+    {"id":"us6000u3ef","time":"2026-10-10T05:45:40Z","mag":4.5,"place":"52 km NNE of Auki, Solomon Islands","lat":-8.323,"lon":160.869,"depth":10},
     {"id":"us6000u2ja","time":"2026-10-07T12:17:25Z","mag":4.6,"place":"110 km SSE of Lata, Solomon Islands","lat":-11.652,"lon":166.177,"depth":59.9},
-    {"id":"us6000tyzl","time":"2026-10-02T04:44:53Z","mag":5.1,"place":"167 km ESE of Gizo, Solomon Islands","lat":-8.891,"lon":158.141,"depth":10},
-    {"id":"us6000tyzg","time":"2026-10-02T04:10:58Z","mag":4.9,"place":"93 km S of Panguna, Papua New Guinea","lat":-7.145,"lon":155.632,"depth":35},
-    {"id":"us6000tzim","time":"2026-10-02T02:02:38Z","mag":4.6,"place":"48 km SSE of Lata, Solomon Islands","lat":-11.157,"lon":165.886,"depth":35},
-    {"id":"us6000tyx0","time":"2026-10-01T20:00:33Z","mag":4.9,"place":"194 km SE of Lata, Solomon Islands","lat":-11.818,"lon":167.197,"depth":10},
-    {"id":"us6000tywu","time":"2026-10-01T19:38:01Z","mag":5.1,"place":"182 km SE of Lata, Solomon Islands","lat":-11.879,"lon":166.987,"depth":10},
-    {"id":"us6000ty5b","time":"2026-09-28T13:38:40Z","mag":4.9,"place":"20 km NW of Malango, Solomon Islands","lat":-9.584,"lon":159.57,"depth":10},
-    {"id":"us6000ty11","time":"2026-09-27T22:47:06Z","mag":4.8,"place":"117 km SSE of Panguna, Papua New Guinea","lat":-7.347,"lon":155.747,"depth":10},
-    {"id":"us6000txwy","time":"2026-09-27T04:59:48Z","mag":4.8,"place":"167 km SE of Gizo, Solomon Islands","lat":-8.948,"lon":158.101,"depth":10},
-    {"id":"us6000txp8","time":"2026-09-25T20:41:09Z","mag":4.6,"place":"146 km SE of Lata, Solomon Islands","lat":-11.719,"lon":166.69,"depth":227.6},
-    {"id":"us6000tyve","time":"2026-09-24T15:37:26Z","mag":4.5,"place":"57 km S of Buala, Solomon Islands","lat":-8.658,"lon":159.542,"depth":10},
-    {"id":"us7000tirf","time":"2026-09-20T12:24:19Z","mag":4.7,"place":"102 km W of Lata, Solomon Islands","lat":-10.635,"lon":164.861,"depth":18.4},
-    {"id":"us7000tir7","time":"2026-09-19T08:47:44Z","mag":4.8,"place":"156 km S of Lata, Solomon Islands","lat":-12.119,"lon":166.022,"depth":10},
-    {"id":"us7000thl5","time":"2026-09-15T11:34:58Z","mag":4.7,"place":"116 km S of Panguna, Papua New Guinea","lat":-7.365,"lon":155.371,"depth":10},
-    {"id":"us7000ti12","time":"2026-09-15T10:20:14Z","mag":4.7,"place":"105 km S of Panguna, Papua New Guinea","lat":-7.257,"lon":155.312,"depth":10},
-    {"id":"us7000thea","time":"2026-09-14T16:15:05Z","mag":5,"place":"136 km SE of Gizo, Solomon Islands","lat":-8.931,"lon":157.766,"depth":10},
-    {"id":"us7000temi","time":"2026-09-06T04:05:27Z","mag":5.6,"place":"100 km SE of Kirakira, Solomon Islands","lat":-11.08,"lon":162.585,"depth":17.2},
-    {"id":"us7000td6k","time":"2026-08-31T20:00:29Z","mag":4.8,"place":"178 km SE of Gizo, Solomon Islands","lat":-9.043,"lon":158.161,"depth":10}
+    {"id":"us6000tyzl","time":"2026-10-02T04:44:53Z","mag":5.1,"place":"167 km ESE of Gizo, Solomon Islands","lat":-8.891,"lon":158.141,"depth":10}
   ]
 }

@@ -3,7 +3,7 @@
   "id": "WLF",
   "name": "Wallis and Futuna",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-11-02T00:00:00Z",
+  "until": "2026-12-03T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,7 +36,7 @@
     {"id":"usp0002p8f","time":"1985-12-22T17:13:26Z","mag":6,"place":"144 km SSW of Alo, Wallis and Futuna","lat":-15.572,"lon":-178.448,"depth":17.8}
   ],
   "recent": [
-    {"id":"us6000u3l3","time":"2026-10-20T08:58:37Z","mag":4.5,"place":"100 km SSW of Alo, Wallis and Futuna","lat":-15.154,"lon":-178.463,"depth":417.5},
+    {"id":"us6000u3l3","time":"2026-10-20T08:58:37Z","mag":4.5,"place":"107 km SSW of Alo, Wallis and Futuna","lat":-15.228,"lon":-178.444,"depth":417},
     {"id":"us7000ss0p","time":"2026-06-06T05:32:27Z","mag":4.7,"place":"132 km SSE of Alo, Wallis and Futuna","lat":-15.354,"lon":-177.506,"depth":9.2},
     {"id":"us6000sx3a","time":"2026-05-11T20:04:59Z","mag":4.8,"place":"145 km SSE of Alo, Wallis and Futuna","lat":-15.499,"lon":-177.526,"depth":10},
     {"id":"us7000rkvc","time":"2025-12-26T08:36:07Z","mag":5.6,"place":"129 km ESE of Alo, Wallis and Futuna","lat":-14.558,"lon":-176.937,"depth":10},

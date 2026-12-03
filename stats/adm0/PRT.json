@@ -3,7 +3,7 @@
   "id": "PRT",
   "name": "Portugal",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-11-02T00:00:00Z",
+  "until": "2026-12-03T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,9 +36,9 @@
     {"id":"us6000dx92","time":"2021-03-28T23:01:46Z","mag":5.9,"place":"northern Mid-Atlantic Ridge","lat":43.696,"lon":-28.809,"depth":10}
   ],
   "recent": [
-    {"id":"us7000tty0","time":"2026-10-29T07:54:06Z","mag":4.6,"place":"41 km W of Mosteiros, Portugal","lat":37.907,"lon":-26.296,"depth":10},
+    {"id":"us7000tty0","time":"2026-10-29T07:54:07Z","mag":4.6,"place":"30 km NW of Mosteiros, Portugal","lat":38.048,"lon":-26.101,"depth":10},
     {"id":"us7000tuc1","time":"2026-10-22T16:14:12Z","mag":4.7,"place":"33 km WNW of Mosteiros, Portugal","lat":37.97,"lon":-26.193,"depth":10},
-    {"id":"us6000u3p1","time":"2026-10-20T18:07:18Z","mag":5.1,"place":"39 km W of Mosteiros, Portugal","lat":37.958,"lon":-26.259,"depth":10},
+    {"id":"us6000u3p1","time":"2026-10-20T18:07:17Z","mag":5.1,"place":"41 km WNW of Mosteiros, Portugal","lat":37.975,"lon":-26.278,"depth":10},
     {"id":"us7000t2e7","time":"2026-07-21T18:16:39Z","mag":4.7,"place":"127 km ENE of Santa Cruz das Flores, Portugal","lat":39.773,"lon":-29.697,"depth":10},
     {"id":"us6000tg4b","time":"2026-07-21T17:33:02Z","mag":4.5,"place":"114 km NNW of Santa Cruz da Graciosa, Portugal","lat":40.08,"lon":-28.341,"depth":10},
     {"id":"us6000tg46","time":"2026-07-21T13:47:16Z","mag":4.5,"place":"116 km ENE of Santa Cruz das Flores, Portugal","lat":39.711,"lon":-29.812,"depth":10},
