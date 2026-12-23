@@ -89,7 +89,7 @@ A complete reference implementation is [`pipeline/lib/resolve.mjs`](pipeline/lib
 npm install
 npm run build          # stage → normalize → simplify → index → version → validate
 npm run build -- --restage   # also re-copy sources + re-download Natural Earth admin-0
-npm run test:pipeline  # country codes, the pinned download, the workflow files (no network, no dependencies)
+npm run test:pipeline  # country codes, the pinned download, the workflow files, the lockfile (no network, no dependencies)
 ```
 
 Sources are **read-only**: ADM2 + admin-1 are snapshotted from the NeoFeoda
@@ -102,6 +102,10 @@ copy already in `src-data/`. Country codes become file names, so each must be
 three capital letters A–Z after the aliases in `config.mjs` (`-99`, `-1` or an
 empty code means "no country" and the row is skipped), and an ADM2 file must
 already be named by its canonical code. Anything else stops the build.
+
+mapshaper stays on 0.6.x, because it decides the published geometry. `package.json` overrides two of its
+dependencies, `adm-zip` and `fflate`, to newer versions than it asks for; both overrides go away with the move to
+mapshaper 0.8, which comes with a geometry rebuild. `pipeline/test/lockfile.test.mjs` holds the minimum versions.
 
 Pipeline is idempotent: `geo/` and `index/` are byte-identical across rebuilds
 from the same sources. `version.json`'s `generated` timestamp is the only varying
