@@ -1,0 +1,20 @@
+# Runs the unit tests of the regions pipeline and of the area-history statistics on every pull request. The tests use
+# the committed files only: no network and no npm dependencies.
+name: Unit tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04 # pinned, like stats-ci.yml
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - run: node --test pipeline/test/*.test.mjs pipeline/stats/stats.test.mjs

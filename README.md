@@ -89,11 +89,19 @@ A complete reference implementation is [`pipeline/lib/resolve.mjs`](pipeline/lib
 npm install
 npm run build          # stage → normalize → simplify → index → version → validate
 npm run build -- --restage   # also re-copy sources + re-download Natural Earth admin-0
+npm run test:pipeline  # country codes, the pinned download, the workflow files (no network, no dependencies)
 ```
 
 Sources are **read-only**: ADM2 + admin-1 are snapshotted from the NeoFeoda
 `grid-gen/cache` (never modified); Natural Earth admin-0 is downloaded fresh.
 Individual steps: `npm run stage|normalize|simplify|index|version|validate`.
+
+The admin-0 download is pinned in `config.mjs` by commit (`NE_ADMIN0_URL`) and
+sha256 (`NE_ADMIN0_SHA256`): the stage step accepts only those bytes, also for a
+copy already in `src-data/`. Country codes become file names, so each must be
+three capital letters A–Z after the aliases in `config.mjs` (`-99`, `-1` or an
+empty code means "no country" and the row is skipped), and an ADM2 file must
+already be named by its canonical code. Anything else stops the build.
 
 Pipeline is idempotent: `geo/` and `index/` are byte-identical across rebuilds
 from the same sources. `version.json`'s `generated` timestamp is the only varying
@@ -101,12 +109,17 @@ field — set `SOURCE_DATE_EPOCH` (unix seconds) to pin it for bit-reproducible 
 
 ## Publishing
 
-Commit `geo/`, `index/`, `version.json`, tag, push; jsDelivr picks up the tag.
+Commit `geo/`, `index/`, `version.json` on a branch, merge it through a pull
+request, then tag the merged commit and push only the tag; jsDelivr picks up the
+tag.
 
 ```bash
+git switch -c data-v1.0.0
 git add geo index version.json README.md LICENSES.md
 git commit -m "data v1.0.0"
-git tag v1.0.0 && git push origin main --tags
+git push -u origin data-v1.0.0      # open a pull request and merge it
+git switch main && git pull --ff-only
+git tag v1.0.0 && git push origin v1.0.0
 ```
 
 Repo is ~285 MB (258 MB is ADM2 geometry across ~60k files, sharded by ISO3).
@@ -166,7 +179,8 @@ Build + publish the bundle:
 npm run sqlite                                   # -> dist/regions.sqlite(.gz) + regions-db.json
 node pipeline/verify-sqlite.mjs                  # acceptance checks
 gh release create bundle-v1 dist/regions.sqlite.gz --title "Region SQLite bundle v1" --notes "…"
-git add regions-db.json && git commit -m "…" && git push
+git switch -c bundle-pointer        # then the pointer, through a pull request
+git add regions-db.json && git commit -m "…" && git push -u origin bundle-pointer
 ```
 
 Bump `BUNDLE_VERSION` in `config.mjs` on any geometry/composition change (and use
@@ -314,11 +328,13 @@ window's years against a recount of its events. It reads the pages the build cac
 full verification below would read the whole catalogue again (219 page requests on a fresh runner). Checked
 2026-10-14 on a copy of the files: a full and then an incremental build to 2026-10-14, each verified with 3 requests,
 every box and every window bin equal. The runner image is pinned (`ubuntu-24.04`, HYG-5).
-The workflow pushes `stats/` to `main` itself with the default `GITHUB_TOKEN` (`contents: write`): `main`'s ruleset
-forbids only deletion and non-fast-forward updates, and the repository does not let Actions open pull requests. No
-other secret. GitHub pauses scheduled workflows of a public repository after 60 days without activity; the monthly
-commit is that activity. `.github/workflows/stats-ci.yml` runs `npm run test:stats` on every change to the pipeline or
-the files.
+Other changes reach `main` through a pull request; this workflow pushes `stats/` to `main` itself with the default
+`GITHUB_TOKEN` (`contents: write`): `main`'s ruleset forbids only deletion and non-fast-forward updates, and the
+repository does not let Actions open pull requests. No other secret. GitHub pauses scheduled workflows of a public
+repository after 60 days without activity; the monthly commit is that activity. `.github/workflows/stats-ci.yml` runs
+`npm run test:stats` on every change to the pipeline or the files, and `.github/workflows/ci.yml` runs those tests and
+`npm run test:pipeline` on every pull request. Every action in the workflows is pinned by commit;
+`.github/dependabot.yml` proposes updates weekly.
 
 **Verification** (2026-10-17, cutoff 2026-10-17 00:00 UTC, `npm run stats:verify`): the whole download equals ComCat's
 own count (312,148 events since 1500), and inside each sample country's box the download equals ComCat's `/count`

@@ -1,6 +1,7 @@
 // Small fs / logging helpers shared across pipeline steps.
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { assertIso3 } from './iso.mjs';
 
 export function ensureDir(dir) {
   mkdirSync(dir, { recursive: true });
@@ -17,6 +18,15 @@ export function readJSON(file) {
 export function writeJSON(file, obj, { pretty = false } = {}) {
   ensureParent(file);
   writeFileSync(file, pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj));
+}
+
+/** Write the FeatureCollection of one region level for one country, directly inside <normDir>/adm<level>. */
+export function writeCollection(normDir, level, iso, features) {
+  const dir = resolve(normDir, `adm${level}`);
+  const file = resolve(dir, `${assertIso3(iso)}.geojson`);
+  if (dirname(file) !== dir) throw new Error(`${file} is outside ${dir}`);
+  ensureDir(dir);
+  writeFileSync(file, JSON.stringify({ type: 'FeatureCollection', features }));
 }
 
 export function exists(p) {
