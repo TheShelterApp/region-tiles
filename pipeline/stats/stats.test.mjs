@@ -446,7 +446,7 @@ function runBuildWithStub(stubSource, args = []) {
   const stub = join(tempDir('stub'), 'stub.mjs');
   writeFileSync(stub, stubSource);
   const before = snapshotDir(out);
-  // An incremental run four weeks after the published cutoff (3 or 4 half-year pages, whatever the date).
+  // An incremental run four weeks after the published cutoff (3 to 5 half-year pages: 5 when the four weeks end in the next year).
   const until = new Date(Date.parse(JSON.parse(readFileSync(STATS_INDEX, 'utf8')).until) + 28 * 86_400_000).toISOString().slice(0, 10);
   const r = spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, buildScript, `--until=${until}`, ...args], {
     env: { ...process.env, STATS_OUT_DIR: out, COMCAT_CACHE_DIR: tempDir('cache') }, encoding: 'utf8', timeout: 60_000,
@@ -482,7 +482,7 @@ test('build: a window short of ComCat\'s own count fails before any write', { sk
   `);
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /▶ incremental: /);
-  assert.match(r.stderr, /not plausible, nothing written:\n {2}- the download of .* holds [34] events, ComCat's \/count of the same window 15000/);
+  assert.match(r.stderr, /not plausible, nothing written:\n {2}- the download of .* holds [3-5] events, ComCat's \/count of the same window 15000/);
   assert.ok(unchanged, 'the published files are unchanged');
 });
 
