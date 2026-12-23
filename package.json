@@ -22,7 +22,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "mapshaper": "^0.6.102"
   },
   "//overrides": "mapshaper 0.6 asks for older adm-zip and fflate. Remove both overrides with the move to mapshaper 0.8, which comes with a geometry rebuild.",
