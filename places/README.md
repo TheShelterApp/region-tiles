@@ -291,7 +291,8 @@ Two builds from the same commit, sources archive and bundle give the same sha256
 builds and CI run on the Node of `places/.nvmrc` (`build.mjs` refuses another one unless `PLACES_ANY_NODE=1`): name
 hygiene follows that Node's Unicode tables, and the deflate stream its zlib. CI also compares the inflated SQLite bytes
 with the committed release files, and the committed `.gz` with the pointer's sha256. The workflow's actions are pinned
-by commit; it runs on pull requests and on the merge to `main`.
+by commit; it runs on pull requests and on the merge to `main` that touch the pack or what it builds with (the shared
+`pipeline/lib/` and `config.mjs` included), and keeps the uploaded build for 7 days.
 
 ## Release (owner-approved; nothing here runs without the owner)
 

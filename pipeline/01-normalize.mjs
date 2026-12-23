@@ -16,8 +16,8 @@ import { join } from 'node:path';
 import {
   SRC_ADM2, SRC_NE_ADMIN1, SRC_NE_ADMIN0, NORM_DIR, REGIONS_JSONL, BUILD,
 } from '../config.mjs';
-import { ensureDir, rmrf, log } from './lib/util.mjs';
-import { canonIso, iso3FromAdmin0, nameFromAdmin0 } from './lib/iso.mjs';
+import { ensureDir, rmrf, log, writeCollection } from './lib/util.mjs';
+import { assertIso3, canonIso, iso3FromAdmin0, nameFromAdmin0 } from './lib/iso.mjs';
 import {
   bbox, bboxContains, bboxDist2, representativePoint, pointInGeometry, countVertices, latScale,
 } from './lib/geojson.mjs';
@@ -38,7 +38,7 @@ function loadAdm0() {
   for (const f of gj.features) {
     if (!isPoly(f.geometry)) continue;
     const iso = iso3FromAdmin0(f.properties);
-    if (!iso || iso === '-99' || iso === '-1') continue;
+    if (!iso) continue;
     const name = cleanName(nameFromAdmin0(f.properties));
     const existing = byIso.get(iso);
     if (existing) {
@@ -115,13 +115,6 @@ function assignParent(repPt, adm1List) {
   return best;
 }
 
-// Write a FeatureCollection of one region-level for one country.
-function writeCollection(level, iso, features) {
-  const dir = join(NORM_DIR, `adm${level}`);
-  ensureDir(dir);
-  writeFileSync(join(dir, `${iso}.geojson`), JSON.stringify({ type: 'FeatureCollection', features }));
-}
-
 async function main() {
   rmrf(BUILD);
   ensureDir(BUILD);
@@ -136,8 +129,11 @@ async function main() {
 
   // ISO3 set that will actually appear (countries that have ADM2 files, plus all
   // ADM0/ADM1 countries so higher-level fallbacks always resolve).
-  const adm2Files = readdirSync(SRC_ADM2).filter((f) => f.endsWith('.geojson'));
-  const adm2Isos = new Set(adm2Files.map((f) => f.replace('.geojson', '')));
+  // The file name is the country code; every name is checked before anything is written from it.
+  const adm2Files = readdirSync(SRC_ADM2)
+    .filter((f) => f.endsWith('.geojson'))
+    .map((file) => ({ file, iso: assertIso3(file.slice(0, -'.geojson'.length)) }));
+  const adm2Isos = new Set(adm2Files.map((f) => f.iso));
 
   // Union of every country we know about.
   const allIsos = new Set([...adm0.keys(), ...adm1.keys(), ...adm2Isos]);
@@ -158,7 +154,7 @@ async function main() {
     }
     if (a0) {
       const name = a0.name || iso;
-      writeCollection(0, iso, [{
+      writeCollection(NORM_DIR, 0, iso, [{
         type: 'Feature',
         properties: { id: iso, name, level: 0, country: iso },
         geometry: a0.geometry,
@@ -175,7 +171,7 @@ async function main() {
         properties: { id: a.id, name: a.name, level: 1, country: iso },
         geometry: a.geometry,
       }));
-      writeCollection(1, iso, feats);
+      writeCollection(NORM_DIR, 1, iso, feats);
       for (const a of list) emit({ id: a.id, level: 1, name: a.name, country: iso, parent: iso, src: a.code });
       counts.adm1 += list.length;
     }
@@ -185,8 +181,7 @@ async function main() {
   // ---- ADM2 emission (per country file) ----------------------------------
   let noAdm1Countries = 0;
   let nearestFallbacks = 0;
-  for (const file of adm2Files) {
-    const iso = file.replace('.geojson', '');
+  for (const { file, iso } of adm2Files) {
     const gj = JSON.parse(readFileSync(join(SRC_ADM2, file), 'utf8'));
     let adm1List = adm1.get(iso);
 
@@ -197,7 +192,7 @@ async function main() {
       const geom = a0 ? a0.geometry : { type: 'MultiPolygon', coordinates: [] };
       adm1List = [{ id: `${iso}.1`, n: 1, name: (a0?.name || iso), code: `${iso}-SYN1`, geometry: geom, bbox: bbox(geom) }];
       // Emit the synthesized ADM1 so the level resolves.
-      writeCollection(1, iso, [{
+      writeCollection(NORM_DIR, 1, iso, [{
         type: 'Feature',
         properties: { id: `${iso}.1`, name: adm1List[0].name, level: 1, country: iso },
         geometry: geom,
@@ -234,7 +229,7 @@ async function main() {
       });
       emit({ id, level: 2, name: s.name, country: iso, parent: `${iso}.${s.parentN}`, src: s.shapeId });
     }
-    writeCollection(2, iso, feats);
+    writeCollection(NORM_DIR, 2, iso, feats);
     counts.adm2 += feats.length;
   }
 

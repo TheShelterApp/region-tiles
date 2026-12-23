@@ -14,8 +14,11 @@ export const NEOFEODA_NE_ADMIN1 = join(NEOFEODA_CACHE, 'ne_admin1.json');
 
 // Natural Earth admin-0 (public domain) — downloaded fresh (not in NeoFeoda cache).
 // martynafford mirror is the same one NeoFeoda's marine.mjs uses.
+// Pinned by commit and sha256: the stage accepts only these bytes. To take a new
+// upstream version change both lines together, rebuild and review the diff.
 export const NE_ADMIN0_URL =
-  'https://raw.githubusercontent.com/martynafford/natural-earth-geojson/master/10m/cultural/ne_10m_admin_0_countries.json';
+  'https://raw.githubusercontent.com/martynafford/natural-earth-geojson/0b9a6ceb0a7032713abd9460ac1e995a9c60cd1e/10m/cultural/ne_10m_admin_0_countries.json';
+export const NE_ADMIN0_SHA256 = '37814f01fe44795bd0f093388e41c8c6b622eef174e7212bc2d4cf8c550ed428';
 
 // ---- Working / output directories ----------------------------------------
 export const SRC_DATA = join(ROOT, 'src-data'); // gitignored snapshot of sources

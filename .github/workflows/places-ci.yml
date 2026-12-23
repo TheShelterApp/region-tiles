@@ -1,7 +1,8 @@
-# Checks a change to the place-names pack (places/, places/README.md): the unit tests, a full build from the pinned
-# sources archive and the regions bundle, every check of places/verify.mjs (the golden points, the lattice regression
-# against the previous committed release, part parity, reproducibility, budgets, licences, town countries), and the
-# committed release bytes against places-db.json. The reports and the built pack are uploaded as artefacts.
+# Checks a change to the place-names pack (places/, places/README.md) or to the code it shares with the regions build
+# (pipeline/lib/, config.mjs): the unit tests, a full build from the pinned sources archive and the regions bundle,
+# every check of places/verify.mjs (the golden points, the lattice regression against the previous committed release,
+# part parity, reproducibility, budgets, licences, town countries), and the committed release bytes against
+# places-db.json. The reports and the built pack are uploaded as artefacts.
 # It runs on pull requests and on the merge to main (the commit a release tags), on the Node of places/.nvmrc (the one
 # release builds use: name hygiene depends on its Unicode tables), with every action pinned by commit.
 # Its only network steps besides checkout, setup-node and npm ci download the two pinned release assets (the sources
@@ -16,6 +17,8 @@ on:
       - 'places/**'
       - 'places-db.json'
       - 'regions-db.json'
+      - 'pipeline/lib/**'
+      - 'config.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'LICENSES.md'
@@ -27,6 +30,8 @@ on:
       - 'places/**'
       - 'places-db.json'
       - 'regions-db.json'
+      - 'pipeline/lib/**'
+      - 'config.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'LICENSES.md'
@@ -98,3 +103,4 @@ jobs:
             dist/places/*/build-report.json
             dist/places/*/reports/
           if-no-files-found: ignore
+          retention-days: 7

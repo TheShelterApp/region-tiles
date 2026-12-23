@@ -1,0 +1,25 @@
+# Weekly version updates. `cooldown` waits 7 days after a release before proposing it.
+# Every action stays pinned by its full commit SHA: Dependabot updates the SHA and the "# vX.Y.Z" comment together.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    ignore:
+      # mapshaper decides the published geometry: a new major or minor version is taken by hand, with a rebuild.
+      - dependency-name: "mapshaper"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
