@@ -3,15 +3,15 @@
   "id": "SGS",
   "name": "South Georgia and the Islands",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
   "attribution": "Earthquake data: U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog (ComCat).",
-  "total": 7146,
+  "total": 7154,
   "histogram": {
     "startYear": 1500,
-    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,3,2,3,8,5,0,0,2,1,1,1,1,0,0,0,0,0,8,0,0,1,2,2,2,4,3,3,2,0,1,0,1,2,6,9,8,2,6,8,11,14,12,4,11,6,8,12,92,52,34,26,44,35,40,32,38,40,59,36,56,58,86,51,37,35,44,48,71,30,56,55,65,69,54,57,62,93,63,122,92,112,116,119,124,135,133,125,177,272,195,372,228,231,194,177,1105,461,263,198,210,188]
+    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,3,2,3,8,5,0,0,2,1,1,1,1,0,0,0,0,0,8,0,0,1,2,2,2,4,3,3,2,0,1,0,1,2,6,9,8,2,6,8,11,14,12,4,11,6,8,12,92,52,34,26,44,35,40,32,38,40,59,36,56,58,86,51,37,35,44,48,71,30,56,55,65,69,54,57,62,93,63,122,92,112,116,119,124,135,133,125,177,272,195,372,228,231,194,177,1105,461,263,198,210,196]
   },
   "largest": [
     {"id":"iscgem908171","time":"1929-06-27T12:47:13Z","mag":8.1,"place":"1929 South Sandwich Islands Earthquake","lat":-55.373,"lon":-29.345,"depth":15},
@@ -36,25 +36,25 @@
     {"id":"usp000erc2","time":"2006-08-20T03:41:48Z","mag":7,"place":"Scotia Sea","lat":-61.029,"lon":-34.371,"depth":13}
   ],
   "recent": [
-    {"id":"us6000uemg","time":"2026-11-30T21:52:37Z","mag":5,"place":"South Sandwich Islands region","lat":-58.257,"lon":-26.228,"depth":123},
-    {"id":"us6000ucz2","time":"2026-11-23T15:10:57Z","mag":4.7,"place":"South Sandwich Islands region","lat":-57.306,"lon":-25.881,"depth":103.3},
-    {"id":"us6000uc2q","time":"2026-11-19T20:07:49Z","mag":5.3,"place":"South Georgia Island region","lat":-55.003,"lon":-33.507,"depth":10},
-    {"id":"us6000ubzn","time":"2026-11-19T13:04:33Z","mag":4.7,"place":"South Sandwich Islands region","lat":-55.596,"lon":-28.303,"depth":35},
+    {"id":"us7000u7ci","time":"2026-12-20T01:00:18Z","mag":5.8,"place":"South Sandwich Islands region","lat":-60.929,"lon":-23.228,"depth":10},
+    {"id":"usd001616m","time":"2026-12-17T18:57:20Z","mag":4.8,"place":"South Sandwich Islands region","lat":-58.947,"lon":-25.635,"depth":103.6},
+    {"id":"us7000u6bw","time":"2026-12-15T14:11:57Z","mag":5.2,"place":"South Sandwich Islands region","lat":-60.212,"lon":-27.318,"depth":113.7},
+    {"id":"us7000u62v","time":"2026-12-14T03:07:57Z","mag":4.9,"place":"South Sandwich Islands region","lat":-60.339,"lon":-25.096,"depth":10},
+    {"id":"us7000u5mg","time":"2026-12-05T10:23:40Z","mag":4.6,"place":"South Sandwich Islands region","lat":-59.379,"lon":-24.517,"depth":10},
+    {"id":"us6000ufwp","time":"2026-12-05T09:17:38Z","mag":4.7,"place":"South Sandwich Islands region","lat":-58.024,"lon":-25.849,"depth":106.8},
+    {"id":"us6000ufl5","time":"2026-12-04T09:18:08Z","mag":4.9,"place":"South Sandwich Islands region","lat":-59.64,"lon":-23.931,"depth":10},
+    {"id":"us6000uemg","time":"2026-11-30T21:52:36Z","mag":5,"place":"South Sandwich Islands region","lat":-58.267,"lon":-26.227,"depth":115.7},
+    {"id":"us6000ueup","time":"2026-11-24T10:18:13Z","mag":4.7,"place":"South Sandwich Islands region","lat":-55.614,"lon":-26.409,"depth":10},
+    {"id":"us6000ucz2","time":"2026-11-23T15:10:58Z","mag":4.7,"place":"South Sandwich Islands region","lat":-57.35,"lon":-25.98,"depth":105.3},
+    {"id":"us6000uc2q","time":"2026-11-19T20:07:48Z","mag":5.3,"place":"South Georgia Island region","lat":-55.058,"lon":-33.303,"depth":10},
+    {"id":"us6000ubzn","time":"2026-11-19T13:04:33Z","mag":4.7,"place":"South Sandwich Islands region","lat":-55.618,"lon":-28.323,"depth":35},
     {"id":"us6000uczf","time":"2026-11-15T04:02:20Z","mag":4.5,"place":"South Sandwich Islands region","lat":-56.025,"lon":-27.67,"depth":110.6},
-    {"id":"us7000ty3q","time":"2026-11-13T19:04:07Z","mag":5.1,"place":"South Sandwich Islands region","lat":-58.962,"lon":-25.725,"depth":63.8},
+    {"id":"us7000ty3q","time":"2026-11-13T19:04:08Z","mag":5.1,"place":"South Sandwich Islands region","lat":-59.011,"lon":-25.633,"depth":69.5},
     {"id":"us7000txqr","time":"2026-11-12T03:45:53Z","mag":5.4,"place":"South Sandwich Islands region","lat":-59.002,"lon":-25.802,"depth":90},
     {"id":"us7000txjg","time":"2026-11-11T15:39:26Z","mag":5.1,"place":"South Sandwich Islands region","lat":-56.039,"lon":-27.822,"depth":115.3},
     {"id":"us7000tx9y","time":"2026-11-09T23:40:12Z","mag":4.9,"place":"South Sandwich Islands region","lat":-56.763,"lon":-23.792,"depth":10},
-    {"id":"us7000twqw","time":"2026-11-07T07:14:10Z","mag":4.6,"place":"South Sandwich Islands region","lat":-57.986,"lon":-25.808,"depth":102.8},
+    {"id":"us7000twqw","time":"2026-11-07T07:14:08Z","mag":4.7,"place":"South Sandwich Islands region","lat":-57.931,"lon":-25.835,"depth":76.6},
     {"id":"us7000tv5i","time":"2026-11-03T13:34:05Z","mag":4.9,"place":"South Sandwich Islands region","lat":-58.876,"lon":-26.336,"depth":142.4},
-    {"id":"us7000tuqk","time":"2026-11-01T17:11:53Z","mag":5.1,"place":"South Sandwich Islands region","lat":-56.173,"lon":-27.101,"depth":88},
-    {"id":"us7000ttx0","time":"2026-10-29T05:06:48Z","mag":5.4,"place":"South Sandwich Islands region","lat":-60.278,"lon":-27.868,"depth":8.4},
-    {"id":"us7000twkf","time":"2026-10-28T12:50:39Z","mag":4.5,"place":"South Sandwich Islands region","lat":-55.593,"lon":-26.542,"depth":10},
-    {"id":"us6000u4z3","time":"2026-10-26T11:01:55Z","mag":4.6,"place":"South Sandwich Islands region","lat":-59.839,"lon":-27.642,"depth":166.5},
-    {"id":"us7000tvzn","time":"2026-10-25T07:52:42Z","mag":4.5,"place":"South Sandwich Islands region","lat":-57.932,"lon":-25.903,"depth":10},
-    {"id":"us6000u3zp","time":"2026-10-22T00:25:38Z","mag":5,"place":"South Sandwich Islands region","lat":-55.978,"lon":-27.107,"depth":59.3},
-    {"id":"us6000u3ft","time":"2026-10-19T17:45:50Z","mag":5.1,"place":"South Sandwich Islands region","lat":-56.281,"lon":-27.036,"depth":107.3},
-    {"id":"us7000ttpt","time":"2026-10-18T04:34:55Z","mag":4.5,"place":"South Sandwich Islands region","lat":-56.608,"lon":-26.274,"depth":71.5},
-    {"id":"us6000u1xy","time":"2026-10-13T02:16:52Z","mag":4.6,"place":"South Sandwich Islands region","lat":-58.14,"lon":-25.68,"depth":98}
+    {"id":"us7000tuqk","time":"2026-11-01T17:11:53Z","mag":5.1,"place":"South Sandwich Islands region","lat":-56.173,"lon":-27.101,"depth":88}
   ]
 }

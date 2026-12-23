@@ -3,7 +3,7 @@
   "id": "YEM",
   "name": "Yemen",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,10 +36,10 @@
     {"id":"iscgem910916","time":"1924-04-20T14:27:05Z","mag":6.14,"place":"185 km S of Al Ghayz?ah, Yemen","lat":14.534,"lon":52.155,"depth":15}
   ],
   "recent": [
-    {"id":"us6000uc82","time":"2026-11-20T08:44:11Z","mag":5.4,"place":"Carlsberg Ridge","lat":9.795,"lon":57.749,"depth":10},
+    {"id":"us6000udqt","time":"2026-11-20T08:51:47Z","mag":4.5,"place":"Carlsberg Ridge","lat":9.803,"lon":57.765,"depth":10},
+    {"id":"us6000uc82","time":"2026-11-20T08:44:11Z","mag":5.4,"place":"Carlsberg Ridge","lat":9.705,"lon":57.768,"depth":10},
     {"id":"us6000uc81","time":"2026-11-20T08:42:54Z","mag":4.7,"place":"Carlsberg Ridge","lat":9.753,"lon":57.841,"depth":10},
-    {"id":"us7000tyvt","time":"2026-11-17T23:25:33Z","mag":4.5,"place":"Owen Fracture Zone region","lat":13.022,"lon":57.688,"depth":10},
-    {"id":"us7000tyjy","time":"2026-11-16T13:30:33Z","mag":4.8,"place":"166 km N of Caluula, Somalia","lat":13.474,"lon":50.742,"depth":10},
+    {"id":"us7000tyvt","time":"2026-11-17T23:25:33Z","mag":4.6,"place":"Owen Fracture Zone region","lat":12.999,"lon":57.818,"depth":10},
     {"id":"us7000tw23","time":"2026-10-26T19:38:33Z","mag":4.5,"place":"233 km NNE of Hadibu, Yemen","lat":14.656,"lon":54.676,"depth":10},
     {"id":"us6000u4m6","time":"2026-10-24T11:20:27Z","mag":5,"place":"141 km NNW of Kilmia, Yemen","lat":13.253,"lon":51.524,"depth":10},
     {"id":"us6000ty71","time":"2026-09-28T17:37:54Z","mag":4.8,"place":"165 km NW of Kilmia, Yemen","lat":13.392,"lon":51.336,"depth":10},

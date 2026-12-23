@@ -3,7 +3,7 @@
   "id": "DOM",
   "name": "Dominican Republic",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -37,7 +37,7 @@
   ],
   "recent": [
     {"id":"pr2026325000","time":"2026-11-21T15:00:13Z","mag":4.6,"place":"18 km ESE of La Romana, Dominican Republic","lat":18.342,"lon":-68.826,"depth":104},
-    {"id":"us7000ty16","time":"2026-11-13T16:35:58Z","mag":4.7,"place":"8 km NNW of La Romana, Dominican Republic","lat":18.5,"lon":-68.992,"depth":140.7},
+    {"id":"us7000ty16","time":"2026-11-13T16:35:58Z","mag":4.7,"place":"8 km SSW of Guaymate, Dominican Republic","lat":18.513,"lon":-69,"depth":140.6},
     {"id":"us6000ty0q","time":"2026-09-27T21:49:47Z","mag":4.8,"place":"8 km WSW of Guaymate, Dominican Republic","lat":18.548,"lon":-69.05,"depth":111.2},
     {"id":"pr2026177000","time":"2026-06-26T16:06:49Z","mag":5,"place":"51 km S of Boca de Yuma, Dominican Republic","lat":17.918,"lon":-68.522,"depth":82},
     {"id":"us6000rich","time":"2025-10-20T19:13:46Z","mag":4.7,"place":"16 km NW of San José de Ocoa, Dominican Republic","lat":18.638,"lon":-70.625,"depth":10},

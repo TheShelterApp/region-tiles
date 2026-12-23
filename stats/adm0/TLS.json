@@ -3,7 +3,7 @@
   "id": "TLS",
   "name": "East Timor",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,7 +36,7 @@
     {"id":"iscgem793377","time":"1970-07-01T04:27:01Z","mag":5.55,"place":"44 km WNW of Pante Makasar, Timor Leste","lat":-9.063,"lon":123.999,"depth":41}
   ],
   "recent": [
-    {"id":"us6000ues2","time":"2026-12-01T07:20:46Z","mag":4.8,"place":"21 km NNW of Maliana, Timor Leste","lat":-8.805,"lon":125.165,"depth":10},
+    {"id":"us6000ues2","time":"2026-12-01T07:20:46Z","mag":4.8,"place":"19 km NNW of Maliana, Timor Leste","lat":-8.818,"lon":125.182,"depth":10},
     {"id":"us7000tct6","time":"2026-08-29T09:15:46Z","mag":4.6,"place":"32 km ESE of Lospalos, Timor Leste","lat":-8.588,"lon":127.288,"depth":10},
     {"id":"us7000su9p","time":"2026-06-18T07:38:27Z","mag":4.7,"place":"33 km ESE of Viqueque, Timor Leste","lat":-8.944,"lon":126.659,"depth":19.7},
     {"id":"us7000su9l","time":"2026-06-18T07:26:42Z","mag":4.9,"place":"12 km E of Venilale, Timor Leste","lat":-8.626,"lon":126.491,"depth":18.6},

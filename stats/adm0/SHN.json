@@ -3,7 +3,7 @@
   "id": "SHN",
   "name": "Saint Helena",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,7 +36,7 @@
     {"id":"iscgem912060","time":"1922-11-08T23:33:41Z","mag":6.11,"place":"245 km ENE of Georgetown, Saint Helena","lat":-6.887,"lon":-12.447,"depth":10}
   ],
   "recent": [
-    {"id":"us6000ued7","time":"2026-11-29T21:48:19Z","mag":5,"place":"104 km ENE of Georgetown, Saint Helena","lat":-7.622,"lon":-13.513,"depth":10},
+    {"id":"us6000ued7","time":"2026-11-29T21:48:19Z","mag":5,"place":"104 km ENE of Georgetown, Saint Helena","lat":-7.579,"lon":-13.529,"depth":10},
     {"id":"us7000txpa","time":"2026-11-11T22:03:41Z","mag":4.9,"place":"93 km E of Georgetown, Saint Helena","lat":-7.97,"lon":-13.568,"depth":10},
     {"id":"us6000u4bp","time":"2026-10-21T11:24:15Z","mag":4.9,"place":"Ascension Island region","lat":-6.65,"lon":-11.726,"depth":10},
     {"id":"us6000u1jt","time":"2026-10-10T19:15:54Z","mag":4.6,"place":"southern Mid-Atlantic Ridge","lat":-35.288,"lon":-17.013,"depth":10},

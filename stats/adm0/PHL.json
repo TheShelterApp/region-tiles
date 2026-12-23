@@ -3,15 +3,15 @@
   "id": "PHL",
   "name": "Philippines",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
   "attribution": "Earthquake data: U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog (ComCat).",
-  "total": 13663,
+  "total": 13680,
   "histogram": {
     "startYear": 1500,
-    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,3,4,8,1,0,2,2,1,11,0,5,2,8,9,7,2,3,6,3,6,11,9,17,12,27,6,11,10,9,16,16,11,9,12,8,11,4,12,7,3,6,1,7,7,5,5,4,6,3,11,9,9,9,7,6,3,2,6,7,10,21,15,8,28,19,43,27,37,129,65,170,208,187,123,143,232,150,131,142,175,131,133,174,168,233,369,254,206,177,152,384,520,182,164,175,155,141,214,237,209,199,234,233,307,158,201,225,432,284,297,172,224,204,193,478,284,247,364,754,364,388,561]
+    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,3,4,8,1,0,2,2,1,11,0,5,2,8,9,7,2,3,6,3,6,11,9,17,12,27,6,11,10,9,16,16,11,9,12,8,11,4,12,7,3,6,1,7,7,5,5,4,6,3,11,9,9,9,7,6,3,2,6,7,10,21,15,8,28,19,43,27,37,129,65,170,208,187,123,143,232,150,131,142,175,131,133,174,168,233,369,254,206,177,152,384,520,182,164,175,155,141,214,237,209,199,234,233,307,158,201,225,432,284,297,172,224,204,193,478,284,247,364,754,364,388,578]
   },
   "largest": [
     {"id":"iscgem913230","time":"1918-08-15T12:18:24Z","mag":8.3,"place":"1918 Mindanao, Philippines Earthquake","lat":5.538,"lon":123.994,"depth":20},
@@ -36,25 +36,25 @@
     {"id":"usp000297p","time":"1984-11-20T08:15:16Z","mag":7.5,"place":"45 km SW of Sarangani, Philippines","lat":5.167,"lon":125.124,"depth":202.2}
   ],
   "recent": [
+    {"id":"us7000u6iq","time":"2026-12-16T11:51:36Z","mag":4.9,"place":"27 km E of Marihatag, Philippines","lat":8.792,"lon":126.544,"depth":10},
+    {"id":"us7000u6br","time":"2026-12-15T13:11:51Z","mag":4.9,"place":"3 km WNW of Nuing, Philippines","lat":5.649,"lon":125.407,"depth":53.6},
+    {"id":"us7000u6bq","time":"2026-12-15T13:01:21Z","mag":4.7,"place":"6 km NW of Sarangani, Philippines","lat":5.446,"lon":125.427,"depth":10.8},
+    {"id":"us7000u694","time":"2026-12-15T02:25:40Z","mag":4.7,"place":"14 km W of Sarangani, Philippines","lat":5.406,"lon":125.333,"depth":77.8},
+    {"id":"us7000u61x","time":"2026-12-13T22:03:36Z","mag":4.5,"place":"22 km ENE of Bagacay, Philippines","lat":13.029,"lon":124.342,"depth":77},
+    {"id":"us7000u5y4","time":"2026-12-13T04:16:00Z","mag":4.6,"place":"96 km ENE of Barcelona, Philippines","lat":8.372,"lon":127.279,"depth":10},
+    {"id":"us7000u5u2","time":"2026-12-12T09:27:47Z","mag":5,"place":"9 km SSE of Bukid, Philippines","lat":5.496,"lon":125.45,"depth":204.4},
+    {"id":"us6000uh77","time":"2026-12-09T11:07:18Z","mag":5.3,"place":"268 km SSE of Tabiauan, Philippines","lat":3.824,"lon":122.909,"depth":544.1},
+    {"id":"us6000ug9i","time":"2026-12-07T12:22:31Z","mag":4.5,"place":"6 km SE of Jovellar, Philippines","lat":7.033,"lon":126.501,"depth":149.8},
+    {"id":"us6000ug6b","time":"2026-12-06T22:22:30Z","mag":4.6,"place":"120 km NNE of Cabodiongan, Philippines","lat":13.579,"lon":125.656,"depth":10},
+    {"id":"us6000ufwh","time":"2026-12-05T09:03:26Z","mag":4.5,"place":"6 km SE of Pondaguitan, Philippines","lat":6.327,"lon":126.227,"depth":70.1},
+    {"id":"us6000udqa","time":"2026-11-26T16:18:00Z","mag":4.5,"place":"93 km SSE of Sarangani, Philippines","lat":4.626,"lon":125.8,"depth":166.5},
     {"id":"us6000udck","time":"2026-11-24T23:29:55Z","mag":4.7,"place":"1 km W of Cabatuan, Philippines","lat":10.878,"lon":122.474,"depth":36.5},
-    {"id":"us6000uc96","time":"2026-11-20T13:09:04Z","mag":5.1,"place":"15 km SSW of Balangonan, Philippines","lat":5.444,"lon":125.299,"depth":73.4},
-    {"id":"us7000tyil","time":"2026-11-16T07:14:14Z","mag":5,"place":"68 km S of Sarangani, Philippines","lat":4.784,"lon":125.427,"depth":10},
-    {"id":"us7000tyes","time":"2026-11-15T14:17:52Z","mag":4.6,"place":"27 km ESE of Union, Philippines","lat":9.692,"lon":126.351,"depth":10},
-    {"id":"us7000tyek","time":"2026-11-15T13:41:35Z","mag":5.5,"place":"9 km E of Union, Philippines","lat":9.76,"lon":126.2,"depth":10},
-    {"id":"us7000ty9l","time":"2026-11-14T16:04:22Z","mag":4.9,"place":"7 km SE of Tagbina, Philippines","lat":8.4,"lon":126.211,"depth":154.1},
-    {"id":"us7000ty5b","time":"2026-11-13T23:58:23Z","mag":4.5,"place":"24 km ESE of Santa Maria, Philippines","lat":7.902,"lon":126.649,"depth":10},
-    {"id":"us7000txz0","time":"2026-11-13T09:40:47Z","mag":4.6,"place":"84 km E of Barcelona, Philippines","lat":8.214,"lon":127.204,"depth":10},
-    {"id":"us7000twur","time":"2026-11-07T23:25:35Z","mag":4.8,"place":"48 km W of Gadung, Philippines","lat":6.731,"lon":123.589,"depth":605.6},
-    {"id":"us7000ty2y","time":"2026-11-07T19:45:00Z","mag":4.5,"place":"73 km E of Cortes, Philippines","lat":9.349,"lon":126.857,"depth":10},
-    {"id":"us7000twfk","time":"2026-11-06T06:28:26Z","mag":4.9,"place":"41 km SW of Balangonan, Philippines","lat":5.3,"lon":125.098,"depth":35},
-    {"id":"us7000tw6s","time":"2026-11-04T16:14:33Z","mag":4.6,"place":"7 km ENE of Santa Rita, Philippines","lat":11.475,"lon":125.007,"depth":10},
-    {"id":"us7000tuv5","time":"2026-11-02T08:42:45Z","mag":4.9,"place":"105 km SW of Basco, Philippines","lat":19.702,"lon":121.34,"depth":35},
-    {"id":"us7000tuqy","time":"2026-11-01T18:42:56Z","mag":4.6,"place":"99 km SW of Basco, Philippines","lat":19.778,"lon":121.33,"depth":35},
-    {"id":"us7000tub8","time":"2026-10-30T17:06:26Z","mag":4.6,"place":"6 km NE of Tago, Philippines","lat":9.063,"lon":126.269,"depth":10},
-    {"id":"us7000tu7k","time":"2026-10-30T10:24:11Z","mag":4.5,"place":"108 km ENE of Barcelona, Philippines","lat":8.398,"lon":127.392,"depth":10},
-    {"id":"us7000ttxn","time":"2026-10-29T07:31:30Z","mag":5.4,"place":"106 km ENE of Barcelona, Philippines","lat":8.438,"lon":127.362,"depth":10},
-    {"id":"us7000ttw3","time":"2026-10-29T03:19:04Z","mag":5.8,"place":"109 km ENE of Barcelona, Philippines","lat":8.42,"lon":127.396,"depth":10},
-    {"id":"us7000ttw2","time":"2026-10-29T03:17:54Z","mag":5.4,"place":"106 km ENE of Barcelona, Philippines","lat":8.379,"lon":127.376,"depth":10},
-    {"id":"us7000ttnq","time":"2026-10-28T12:14:54Z","mag":4.7,"place":"9 km WNW of Balangonan, Philippines","lat":5.593,"lon":125.269,"depth":59.4}
+    {"id":"us6000uc96","time":"2026-11-20T13:09:04Z","mag":5.2,"place":"17 km W of Sarangani, Philippines","lat":5.415,"lon":125.31,"depth":83.1},
+    {"id":"us6000udps","time":"2026-11-19T21:11:29Z","mag":4.5,"place":"5 km NNE of Chambrey, Philippines","lat":11.022,"lon":123.179,"depth":10},
+    {"id":"us7000tyil","time":"2026-11-16T07:14:14Z","mag":4.9,"place":"57 km S of Sarangani, Philippines","lat":4.885,"lon":125.45,"depth":10},
+    {"id":"us7000tyes","time":"2026-11-15T14:17:51Z","mag":4.6,"place":"6 km E of Union, Philippines","lat":9.763,"lon":126.173,"depth":10},
+    {"id":"us6000ud0r","time":"2026-11-15T13:42:11Z","mag":5.4,"place":"8 km S of Union, Philippines","lat":9.683,"lon":126.106,"depth":10},
+    {"id":"us7000tyek","time":"2026-11-15T13:41:35Z","mag":5.5,"place":"14 km ENE of Union, Philippines","lat":9.789,"lon":126.236,"depth":10},
+    {"id":"us7000ty9l","time":"2026-11-14T16:04:22Z","mag":5,"place":"6 km SSE of Tagbina, Philippines","lat":8.4,"lon":126.19,"depth":155.1}
   ]
 }

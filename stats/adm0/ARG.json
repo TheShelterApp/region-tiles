@@ -3,15 +3,15 @@
   "id": "ARG",
   "name": "Argentina",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
   "attribution": "Earthquake data: U.S. Geological Survey, ANSS Comprehensive Earthquake Catalog (ComCat).",
-  "total": 3205,
+  "total": 3213,
   "histogram": {
     "startYear": 1500,
-    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,1,1,1,2,0,0,0,0,0,1,0,1,2,2,1,0,0,0,0,1,0,0,0,0,1,0,1,1,0,0,0,1,0,1,0,1,0,0,0,0,0,0,2,0,0,2,1,4,5,10,4,4,3,3,9,5,32,41,30,28,138,52,41,40,29,38,50,57,55,46,51,54,41,49,37,42,41,36,32,26,47,43,28,49,41,53,29,56,79,78,69,48,49,61,72,56,74,69,79,74,84,76,94,106,110,80,89,87,87,78]
+    "counts": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,1,1,1,2,0,0,0,0,0,1,0,1,2,2,1,0,0,0,0,1,0,0,0,0,1,0,1,1,0,0,0,1,0,1,0,1,0,0,0,0,0,0,2,0,0,2,1,4,5,10,4,4,3,3,9,5,32,41,30,28,138,52,41,40,29,38,50,57,55,46,51,54,41,49,37,42,41,36,32,26,47,43,28,49,41,53,29,56,79,78,69,48,49,61,72,56,74,69,79,74,84,76,94,106,110,80,89,87,87,86]
   },
   "largest": [
     {"id":"usp0000rp1","time":"1977-11-23T09:26:24Z","mag":7.4,"place":"San Juan, Argentina","lat":-31.028,"lon":-67.767,"depth":13},
@@ -36,25 +36,25 @@
     {"id":"usp000djqf","time":"2005-03-21T12:23:54Z","mag":6.9,"place":"67 km ENE of Joaquín V. González, Argentina","lat":-24.983,"lon":-63.47,"depth":579.1}
   ],
   "recent": [
-    {"id":"us6000ues7","time":"2026-12-01T08:03:53Z","mag":4.5,"place":"27 km NW of Albardón, Argentina","lat":-31.292,"lon":-68.757,"depth":101.7},
-    {"id":"us6000ueit","time":"2026-11-30T15:16:41Z","mag":4.7,"place":"22 km NE of El Bolsón, Argentina","lat":-41.798,"lon":-71.365,"depth":211.7},
-    {"id":"us6000ue1h","time":"2026-11-28T02:25:05Z","mag":5.2,"place":"93 km W of San Antonio de los Cobres, Argentina","lat":-24.299,"lon":-67.236,"depth":174.6},
-    {"id":"us6000ucni","time":"2026-11-21T19:03:03Z","mag":4.9,"place":"84 km WNW of El Aguilar, Argentina","lat":-23.068,"lon":-66.488,"depth":203.9},
-    {"id":"us6000uc5s","time":"2026-11-20T02:57:18Z","mag":4.8,"place":"24 km ESE of Calingasta, Argentina","lat":-31.43,"lon":-69.188,"depth":113.9},
-    {"id":"us7000tybx","time":"2026-11-15T03:59:59Z","mag":4.6,"place":"21 km NW of Albardón, Argentina","lat":-31.281,"lon":-68.664,"depth":107.5},
-    {"id":"us7000ty9z","time":"2026-11-14T18:04:01Z","mag":4.7,"place":"24 km S of Yacuiba, Bolivia","lat":-22.236,"lon":-63.653,"depth":506.3},
-    {"id":"us7000ty9n","time":"2026-11-14T16:36:19Z","mag":4.6,"place":"62 km WNW of San Antonio de los Cobres, Argentina","lat":-24.049,"lon":-66.903,"depth":197.6},
+    {"id":"us7000u7kb","time":"2026-12-21T07:23:11Z","mag":5,"place":"8 km NE of La Cocha, Argentina","lat":-27.714,"lon":-65.532,"depth":10},
+    {"id":"us7000u7fm","time":"2026-12-20T14:41:03Z","mag":4.5,"place":"101 km W of El Aguilar, Argentina","lat":-23.265,"lon":-66.669,"depth":203.3},
+    {"id":"us7000u76t","time":"2026-12-18T22:38:17Z","mag":5.1,"place":"100 km W of El Aguilar, Argentina","lat":-23.193,"lon":-66.665,"depth":202.8},
+    {"id":"us7000u72r","time":"2026-12-18T14:24:18Z","mag":4.5,"place":"90 km WNW of San Antonio de los Cobres, Argentina","lat":-23.836,"lon":-67.104,"depth":179.3},
+    {"id":"us7000u6a6","time":"2026-12-15T06:43:48Z","mag":4.6,"place":"97 km WSW of Abra Pampa, Argentina","lat":-22.982,"lon":-66.608,"depth":235.3},
+    {"id":"us7000u63p","time":"2026-12-14T08:49:49Z","mag":4.6,"place":"45 km W of San Agustín de Valle Fértil, Argentina","lat":-30.632,"lon":-67.947,"depth":10},
+    {"id":"us6000uhhs","time":"2026-12-10T16:56:48Z","mag":4.7,"place":"46 km NW of San Antonio de los Cobres, Argentina","lat":-23.968,"lon":-66.682,"depth":201.4},
+    {"id":"us6000uh99","time":"2026-12-09T16:07:04Z","mag":4.5,"place":"22 km ENE of Calingasta, Argentina","lat":-31.255,"lon":-69.199,"depth":117.5},
+    {"id":"us6000ues7","time":"2026-12-01T08:03:53Z","mag":4.6,"place":"25 km NW of Albardón, Argentina","lat":-31.246,"lon":-68.678,"depth":102.2},
+    {"id":"us6000ueit","time":"2026-11-30T15:16:41Z","mag":4.6,"place":"23 km NE of El Bolsón, Argentina","lat":-41.834,"lon":-71.31,"depth":215.3},
+    {"id":"us6000ue1h","time":"2026-11-28T02:25:05Z","mag":5.2,"place":"83 km W of San Antonio de los Cobres, Argentina","lat":-24.308,"lon":-67.137,"depth":170.4},
+    {"id":"us6000ucni","time":"2026-11-21T19:03:03Z","mag":4.9,"place":"83 km W of El Aguilar, Argentina","lat":-23.105,"lon":-66.484,"depth":202.1},
+    {"id":"us6000uc5s","time":"2026-11-20T02:57:18Z","mag":4.8,"place":"23 km ESE of Calingasta, Argentina","lat":-31.414,"lon":-69.189,"depth":111.1},
+    {"id":"us7000tybx","time":"2026-11-15T03:59:59Z","mag":4.7,"place":"25 km NW of Albardón, Argentina","lat":-31.265,"lon":-68.706,"depth":109.4},
+    {"id":"us7000ty9z","time":"2026-11-14T18:04:02Z","mag":4.6,"place":"28 km N of Tartagal, Argentina","lat":-22.263,"lon":-63.779,"depth":522.4},
+    {"id":"us7000ty9n","time":"2026-11-14T16:36:19Z","mag":4.5,"place":"64 km WNW of San Antonio de los Cobres, Argentina","lat":-23.968,"lon":-66.897,"depth":195.6},
     {"id":"us7000ty6p","time":"2026-11-14T03:18:26Z","mag":4.6,"place":"55 km WNW of San Antonio de los Cobres, Argentina","lat":-23.942,"lon":-66.779,"depth":211.8},
     {"id":"us7000txjc","time":"2026-11-11T14:46:56Z","mag":4.6,"place":"8 km SW of Calingasta, Argentina","lat":-31.399,"lon":-69.475,"depth":116.8},
-    {"id":"us7000tumy","time":"2026-11-01T05:31:55Z","mag":4.8,"place":"76 km NNW of San Antonio de los Cobres, Argentina","lat":-23.592,"lon":-66.642,"depth":205.3},
-    {"id":"us7000ttmh","time":"2026-10-28T07:02:12Z","mag":4.6,"place":"29 km SSW of Serrezuela, Argentina","lat":-30.875,"lon":-65.53,"depth":189.6},
-    {"id":"us7000ttfs","time":"2026-10-27T11:41:21Z","mag":4.6,"place":"100 km W of El Aguilar, Argentina","lat":-23.149,"lon":-66.663,"depth":202.3},
-    {"id":"us6000u3b9","time":"2026-10-19T07:33:35Z","mag":4.5,"place":"82 km W of San Antonio de los Cobres, Argentina","lat":-24.305,"lon":-67.123,"depth":177},
-    {"id":"us6000u1y6","time":"2026-10-13T03:04:10Z","mag":4.5,"place":"38 km SW of Arauco, Argentina","lat":-28.808,"lon":-67.088,"depth":121.3},
-    {"id":"us6000tx4w","time":"2026-09-23T16:48:37Z","mag":4.6,"place":"64 km WNW of San Antonio de los Cobres, Argentina","lat":-24.095,"lon":-66.938,"depth":188.8},
-    {"id":"us6000tx29","time":"2026-09-23T09:21:14Z","mag":5.3,"place":"47 km NNE of Chilecito, Argentina","lat":-28.77,"lon":-67.302,"depth":121.4},
-    {"id":"us7000tiq2","time":"2026-09-20T08:47:54Z","mag":5.3,"place":"61 km WNW of Cafayate, Argentina","lat":-25.958,"lon":-66.583,"depth":10},
-    {"id":"us7000tipx","time":"2026-09-20T08:32:51Z","mag":4.8,"place":"52 km WNW of Cafayate, Argentina","lat":-25.924,"lon":-66.477,"depth":10},
-    {"id":"us7000th7y","time":"2026-09-13T19:40:25Z","mag":4.7,"place":"64 km W of Cafayate, Argentina","lat":-26.151,"lon":-66.612,"depth":10}
+    {"id":"us7000tumy","time":"2026-11-01T05:31:55Z","mag":4.8,"place":"75 km NNW of San Antonio de los Cobres, Argentina","lat":-23.622,"lon":-66.679,"depth":207},
+    {"id":"us7000ttmh","time":"2026-10-28T07:02:12Z","mag":4.6,"place":"29 km SSW of Serrezuela, Argentina","lat":-30.875,"lon":-65.53,"depth":189.6}
   ]
 }

@@ -3,7 +3,7 @@
   "id": "PAK",
   "name": "Pakistan",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -36,7 +36,7 @@
     {"id":"usp000gm8g","time":"2008-10-28T23:09:57Z","mag":6.4,"place":"23 km NW of Alik Ghund, Pakistan","lat":30.639,"lon":67.351,"depth":15}
   ],
   "recent": [
-    {"id":"us6000uee1","time":"2026-11-30T02:48:30Z","mag":5.1,"place":"78 km NNW of Thang, India","lat":35.598,"lon":76.535,"depth":37.9},
+    {"id":"us6000uee1","time":"2026-11-30T02:48:30Z","mag":5.1,"place":"72 km NNW of Thang, India","lat":35.537,"lon":76.522,"depth":41.2},
     {"id":"us6000u2y1","time":"2026-10-17T05:06:57Z","mag":5.7,"place":"47 km WNW of Khuzdar, Pakistan","lat":28.02,"lon":66.186,"depth":10},
     {"id":"us6000txz9","time":"2026-09-27T15:00:53Z","mag":4.5,"place":"46 km NNW of Barishal, Pakistan","lat":36.706,"lon":74.503,"depth":49.5},
     {"id":"us7000tit3","time":"2026-09-20T20:41:20Z","mag":4.5,"place":"41 km ESE of Khuzdar, Pakistan","lat":27.689,"lon":67.007,"depth":10},

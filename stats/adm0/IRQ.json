@@ -3,7 +3,7 @@
   "id": "IRQ",
   "name": "Iraq",
   "since": "1500-01-01T00:00:00Z",
-  "until": "2026-12-03T00:00:00Z",
+  "until": "2026-12-23T00:00:00Z",
   "minMagnitude": 4.5,
   "eventType": "earthquake",
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)",
@@ -32,7 +32,7 @@
     {"id":"usp000b6d2","time":"2002-06-18T03:19:24Z","mag":5.3,"place":"32 km NW of Mehr?n, Iran","lat":33.326,"lon":45.913,"depth":33},
     {"id":"us2000bme6","time":"2017-11-12T18:29:52Z","mag":5.3,"place":"46 km SW of ?alabja, Iraq","lat":34.922,"lon":45.587,"depth":10},
     {"id":"us2000k8fr","time":"2019-04-01T10:07:23Z","mag":5.3,"place":"29 km SE of Mandal?, Iraq","lat":33.55,"lon":45.774,"depth":10},
-    {"id":"iscgemsup904626","time":"1935-11-02T18:17:52Z","mag":5.29,"place":"40 km SSW of ??z Kh?rm?t?, Iraq","lat":34.57,"lon":44.421,"depth":15},
+    {"id":"iscgemsup904626","time":"1935-11-02T18:17:52Z","mag":5.29,"place":"40 km SSW of Ţūz Khūrmātū, Iraq","lat":34.57,"lon":44.421,"depth":15},
     {"id":"iscgem781809","time":"1971-07-01T12:13:29Z","mag":5.21,"place":"27 km NNE of Al-Hamdaniya, Iraq","lat":36.489,"lon":43.519,"depth":15}
   ],
   "recent": [
