@@ -126,10 +126,24 @@ git switch main && git pull --ff-only
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-Repo is ~285 MB (258 MB is ADM2 geometry across ~60k files, sharded by ISO3).
-jsDelivr serves individual files fine (all are KB-sized, well under its 20 MB
-per-file limit) and gzips them in transit. If the repo grows uncomfortable, the
-`geo/` tree can be split to its own tag/release without changing the URL scheme.
+### Size of the repository
+
+jsDelivr gzips the files in transit, and by default does not support a GitHub
+package **over 150 MB** or a file over 20 MB ([its README](https://github.com/jsdelivr/jsdelivr#readme)).
+The package is the whole repository at the tag or branch in the URL. Its files are
+121.8 MB (2027-01-01): `geo/` 105.0, `places/` 9.5, `index/` 5.5, `stats/` 1.3; on
+disk they take more, as most are smaller than a disk block. The area tiles add
+25 MB with their first refresh, which makes about 147 MB, and then some 0.6 MB a
+year (about 7,700 earthquakes).
+
+So there is room for the tiles, and for **little else**: a second places pack or
+larger geometry does not fit beside them. Over the limit, `@main` (the statistics
+and the tiles) and every tag made from then on would depend on the raw mirror.
+Before adding anything of more than 1 MB, ask jsDelivr for a higher limit (an issue
+in its repository), or move a tree, such as `stats/tiles5/`, to a repository of its
+own. `npm run stats:verify` adds up the files as the next commit would have them and
+fails over 149 MB, also with `--accept-drop`, so the monthly workflow stops before
+its push; `npm run test:stats` checks the same.
 
 ## Offline SQLite bundle
 
@@ -453,4 +467,4 @@ open-ocean histograms count since 1936 and has not dropped by more than 1 % agai
 (`--accept-drop` turns these into warnings too). `npm run stats:verify` checks that the sum of the tile counts equals
 the number of events read, that every row passes and that every file matches its index entry; with `--window` (the
 workflow) it compares the window's rows with the window's events. The refresh commits the squares that changed, so the
-repository's history grows by them every month.
+repository's history grows by them every month. What the CDN allows is under "Size of the repository" above.

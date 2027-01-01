@@ -20,10 +20,15 @@
 // events assigned to the country. The tiles' rows of the window must be as many as the window's events, and every row of
 // every tile must pass. --accept-drop turns those into warnings, as for the build.
 //   node pipeline/stats/verify-stats.mjs --window [--accept-drop] [ISO3 ...]
+//
+// Both end with the size of the repository's files (REPOSITORY_MAX_BYTES), which --accept-drop does not pass.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { INDEX_DIR } from '../../config.mjs';
-import { STATS_INDEX, STATS_ADM0_DIR, STATS_DIR, TILES_DIR_NAME, TILES_SINCE } from './config.mjs';
+import { INDEX_DIR, ROOT } from '../../config.mjs';
+import {
+  REPOSITORY_MAX_BYTES, STATS_INDEX, STATS_ADM0_DIR, STATS_DIR, TILES_DIR_NAME, TILES_SINCE,
+} from './config.mjs';
 import { fetchRange, comcatCount, baseParams, stats as httpStats } from './comcat.mjs';
 import { loadRegions } from './assign.mjs';
 import { windowCountProblem } from './plausibility.mjs';
@@ -114,6 +119,25 @@ export function tilesCheck({ statsDir, events, fromMs, until }) {
   if (total !== index.total) problems.push(`the tiles hold ${total} rows, the index says ${index.total}`);
   if (rows !== read) problems.push(`the tiles hold ${rows} events from ${new Date(startMs).toISOString()} on, ${read} were read`);
   return { files: tiles.size, rows, bytes, problems };
+}
+
+/** The bytes of the repository's files as the next commit would have them: tracked or new, not ignored. */
+export function repositoryBytes(root = ROOT) {
+  const names = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  return names.split('\0').filter(Boolean)
+    .reduce((sum, name) => sum + (statSync(join(root, name), { throwIfNoEntry: false })?.size ?? 0), 0);
+}
+
+/** Why files of that size may not be published, or null. */
+export const repositorySizeProblem = (bytes) => (bytes <= REPOSITORY_MAX_BYTES ? null
+  : `the repository's files are ${bytes} bytes, more than ${REPOSITORY_MAX_BYTES}: jsDelivr does not serve a package over 150 MB `
+    + 'by default (README "Size of the repository")');
+
+function checkRepositorySize() {
+  const bytes = repositoryBytes();
+  console.log(`\nThe repository's files: ${bytes} bytes of at most ${REPOSITORY_MAX_BYTES}.`);
+  const problem = repositorySizeProblem(bytes);
+  if (problem) throw new Error(problem);
 }
 
 const tilesLine = (t) => `Area tiles: ${t.files} files, ${t.bytes} bytes; ${t.rows} events in the checked window.`;
@@ -213,7 +237,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const run = unknown.length
     ? Promise.reject(new Error(`unknown argument ${unknown[0]}`))
     : window ? verifyWindow({ sample: ids.length ? ids : WINDOW_SAMPLE, acceptDrop }) : verifyAll(ids.length ? ids : DEFAULT_SAMPLE);
-  run.catch((err) => {
+  run.then(checkRepositorySize).catch((err) => {
     console.error(err);
     process.exit(1);
   });

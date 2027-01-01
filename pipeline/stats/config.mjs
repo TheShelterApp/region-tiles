@@ -67,6 +67,13 @@ export const TILES_SCHEMA_VERSION = 1;
 export const TILES_SINCE = '1936-01-01T00:00:00Z';
 export const TILE_DEGREES = 5;
 
+/**
+ * jsDelivr does not serve a GitHub package over 150 MB by default, and this one repository also holds the geometry, the
+ * places and the country statistics. A refresh that would bring its files over this size is not published (README
+ * "Size of the repository").
+ */
+export const REPOSITORY_MAX_BYTES = 149_000_000;
+
 /** Schema of stats/index.json and stats/adm0/<ISO3>.json. Bump on an incompatible change (the app checks it). */
 export const SCHEMA_VERSION = 1;
 

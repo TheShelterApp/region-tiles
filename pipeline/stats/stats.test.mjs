@@ -17,14 +17,16 @@ import {
   comparison, countsFrom, earlierEventsProblem, plausibilityProblems, readPublished, windowCountProblem,
 } from './plausibility.mjs';
 import { judge } from './build-stats.mjs';
-import { VERIFY_OUTCOME, tilesCheck, windowCheck, WINDOW_SAMPLE } from './verify-stats.mjs';
+import {
+  VERIFY_OUTCOME, repositoryBytes, repositorySizeProblem, tilesCheck, windowCheck, WINDOW_SAMPLE,
+} from './verify-stats.mjs';
 import {
   buildTiles, distanceKm, readTiles, readTilesIndex, rowCount, rowProblem, rowProblems, rowsWithin, tileCountProblems,
   tileName, tilesForCircle, writeTiles,
 } from './tiles5.mjs';
 import {
   SINCE, STATS_DIR, STATS_INDEX, SCHEMA_VERSION, TOP_LARGEST, TOP_RECENT, MIN_MAGNITUDE, EVENT_TYPE, TILE_DEGREES,
-  TILES_SCHEMA_VERSION, TILES_SINCE,
+  TILES_SCHEMA_VERSION, TILES_SINCE, REPOSITORY_MAX_BYTES,
 } from './config.mjs';
 import { INDEX_DIR } from '../../config.mjs';
 
@@ -906,6 +908,27 @@ test('build: writes the tiles, keeps them up by increments, and runs in full whe
   const rebuilt = runBuildOnCatalogue(later, out, '2026-12-01');
   assert.match(rebuilt, /▶ full \(no stats\/tiles5 of the previous run\)/);
   assert.deepEqual(tilesSnapshot(out), tilesSnapshot(fresh));
+});
+
+test('the size of the repository: tracked and new files count, ignored and removed ones do not; the limit is the last size that passes', () => {
+  const root = mkdtempSync(join(tmpdir(), 'repository-size-'));
+  const git = (...args) => assert.equal(spawnSync('git', args, { cwd: root }).status, 0, args.join(' '));
+  git('init', '-q');
+  for (const [name, size] of [['.gitignore', 0], ['tracked', 100], ['removed', 1000], ['Zürich "1"', 20]]) writeFileSync(join(root, name), 'x'.repeat(size));
+  writeFileSync(join(root, '.gitignore'), 'ignored\n'); // 8 bytes
+  git('add', '.');
+  rmSync(join(root, 'removed'));
+  writeFileSync(join(root, 'new'), 'xxx');
+  writeFileSync(join(root, 'ignored'), 'x'.repeat(5000));
+  assert.equal(repositoryBytes(root), 8 + 100 + 20 + 3);
+  rmSync(root, { recursive: true });
+
+  assert.equal(repositorySizeProblem(REPOSITORY_MAX_BYTES), null);
+  assert.match(repositorySizeProblem(REPOSITORY_MAX_BYTES + 1), /jsDelivr does not serve a package over 150 MB/);
+});
+
+test('this repository is small enough for jsDelivr', () => {
+  assert.equal(repositorySizeProblem(repositoryBytes()), null);
 });
 
 // The published tiles (skipped until a build has run).
