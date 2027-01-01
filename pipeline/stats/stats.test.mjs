@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -15,7 +16,7 @@ import { aggregate, histogramYears, formatJSON, yearStart } from './aggregate.mj
 import {
   comparison, countsFrom, earlierEventsProblem, plausibilityProblems, readPublished, windowCountProblem,
 } from './plausibility.mjs';
-import { judge } from './build-stats.mjs';
+import { judge, withFileEntries } from './build-stats.mjs';
 import { VERIFY_OUTCOME, windowCheck, WINDOW_SAMPLE } from './verify-stats.mjs';
 import { SINCE, STATS_DIR, STATS_INDEX, SCHEMA_VERSION, TOP_LARGEST, TOP_RECENT } from './config.mjs';
 import { INDEX_DIR } from '../../config.mjs';
@@ -286,6 +287,75 @@ test('published files: schema, totals and ordering', { skip: !existsSync(STATS_I
   assert.equal(index.total, index.assigned + index.unassigned.total);
 });
 
+// ---- index.json `files`: the sha256 and size of every country file ---------------------------------------------------
+
+/** What is wrong with the `files` of a statistics directory's index (strings), by the bytes on the disk. */
+function fileEntryProblems(dir) {
+  const { files } = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+  if (!files || typeof files !== 'object') return ['index.json has no file entries'];
+  const problems = [];
+  const names = readdirSync(join(dir, 'adm0'));
+  for (const name of names) {
+    const bytes = readFileSync(join(dir, 'adm0', name));
+    const entry = files[name.replace(/\.json$/, '')];
+    if (!entry) problems.push(`${name}: no entry`);
+    else if (entry.bytes !== bytes.length) problems.push(`${name}: another size`);
+    else if (entry.sha256 !== createHash('sha256').update(bytes).digest('hex')) problems.push(`${name}: another sha256`);
+  }
+  for (const id of Object.keys(files)) if (!names.includes(`${id}.json`)) problems.push(`${id}: an entry without a file`);
+  return problems;
+}
+
+test('published files: index.json names the sha256 and size of every country file, and nothing else', { skip: !existsSync(STATS_INDEX) }, () => {
+  assert.deepEqual(fileEntryProblems(STATS_DIR), []);
+  const index = JSON.parse(readFileSync(STATS_INDEX, 'utf8'));
+  assert.deepEqual(Object.keys(index.files), Object.keys(index.countries));
+  for (const [id, entry] of Object.entries(index.files)) {
+    assert.deepEqual(Object.keys(entry), ['sha256', 'bytes'], id);
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/, id);
+  }
+  // The readers cap a statistics file at 256 KB; the index stays far below it.
+  assert.ok(statSync(STATS_INDEX).size < 64 * 1024, 'index.json is small');
+});
+
+test('file entries: the exact bytes, one entry per country; a changed, missing or extra file is seen', () => {
+  const dir = tempDir('stats');
+  mkdirSync(join(dir, 'adm0'));
+  writeFileSync(join(dir, 'adm0', 'AAA.json'), 'abc');
+  writeFileSync(join(dir, 'adm0', 'BBB.json'), 'é\n'); // bytes, not characters
+  const before = { total: 3, files: 'an older index', countries: { AAA: 1, BBB: 2 } };
+  const index = withFileEntries(before, join(dir, 'adm0'));
+  assert.deepEqual(index.files.AAA, { sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', bytes: 3 });
+  assert.equal(index.files.BBB.bytes, 3);
+  assert.deepEqual({ total: index.total, countries: index.countries }, { total: 3, countries: before.countries });
+  writeFileSync(join(dir, 'index.json'), formatJSON(index));
+  assert.deepEqual(fileEntryProblems(dir), []);
+
+  writeFileSync(join(dir, 'adm0', 'AAA.json'), 'abd');
+  writeFileSync(join(dir, 'adm0', 'BBB.json'), 'longer');
+  writeFileSync(join(dir, 'adm0', 'CCC.json'), '{}');
+  assert.deepEqual(fileEntryProblems(dir), ['AAA.json: another sha256', 'BBB.json: another size', 'CCC.json: no entry']);
+  assert.throws(() => withFileEntries({ countries: { DDD: 0 } }, join(dir, 'adm0')), /ENOENT/);
+});
+
+test('--files-only: writes the entries again from the files, without a request, and changes nothing else', { skip: !existsSync(STATS_INDEX) }, () => {
+  const out = tempDir('stats-copy');
+  cpSync(STATS_DIR, out, { recursive: true });
+  const published = readFileSync(join(out, 'index.json'), 'utf8');
+  // An index from before the entries: the same content with `files` as a text.
+  const { filePath, files, ...rest } = JSON.parse(published);
+  writeFileSync(join(out, 'index.json'), `${formatJSON({ ...rest, files: filePath })}\n`);
+  const stub = join(tempDir('stub'), 'stub.mjs');
+  writeFileSync(stub, "globalThis.fetch = async () => { throw new Error('no request expected'); };\n");
+  const run = (...args) => spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, buildScript, ...args], {
+    env: { ...process.env, STATS_OUT_DIR: out }, encoding: 'utf8', timeout: 60_000,
+  });
+  const r = run('--files-only');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(readFileSync(join(out, 'index.json'), 'utf8'), published);
+  assert.match(run('--files-only', '--full').stderr, /--files-only takes no other argument/);
+});
+
 // ---- XR-1 (round 16): a wrong ComCat answer fails the build before anything is written ------------------------------
 
 const CSV_HEADER = 'time,latitude,longitude,depth,mag,magType,nst,gap,dmin,rms,net,id,updated,place,type';
@@ -440,9 +510,10 @@ test('readPublished sums the global histogram of the published files', () => {
 // the /count agrees (only the comparison with the published files sees it): the build exits 1 and no published byte
 // changes.
 const buildScript = fileURLToPath(new URL('./build-stats.mjs', import.meta.url));
-function runBuildWithStub(stubSource, args = []) {
+function runBuildWithStub(stubSource, args = [], prepare = () => {}) {
   const out = tempDir('stats-copy');
   cpSync(STATS_DIR, out, { recursive: true });
+  prepare(out);
   const stub = join(tempDir('stub'), 'stub.mjs');
   writeFileSync(stub, stubSource);
   const before = snapshotDir(out);
@@ -451,7 +522,7 @@ function runBuildWithStub(stubSource, args = []) {
   const r = spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, buildScript, `--until=${until}`, ...args], {
     env: { ...process.env, STATS_OUT_DIR: out, COMCAT_CACHE_DIR: tempDir('cache') }, encoding: 'utf8', timeout: 60_000,
   });
-  return { r, unchanged: JSON.stringify(snapshotDir(out)) === JSON.stringify(before) };
+  return { r, out, unchanged: JSON.stringify(snapshotDir(out)) === JSON.stringify(before) };
 }
 function snapshotDir(dir) {
   return readdirSync(dir, { recursive: true }).sort().map((f) => {
@@ -518,6 +589,17 @@ test('build: a shrunken catalogue that agrees with its /count fails on the drop;
   assert.equal(accepted.r.status, 0, accepted.r.stdout + accepted.r.stderr);
   assert.match(accepted.r.stdout, /⚠ accepted \(--accept-drop\): the global total drops/);
   assert.equal(accepted.unchanged, false, 'written under --accept-drop');
+  assert.deepEqual(fileEntryProblems(accepted.out), [], 'the new index names the new files');
+
+  // A run that stops while it writes the country files leaves the index as it was: index.json is written last.
+  const stopped = runBuildWithStub(stub, ['--accept-drop'], (out) => {
+    const last = Object.keys(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')).countries).at(-1);
+    mkdirSync(join(out, 'adm0', `${last}.json.tmp`)); // the write of the last country's file fails
+  });
+  assert.equal(stopped.r.status, 1, stopped.r.stdout + stopped.r.stderr);
+  assert.match(stopped.r.stderr, /EISDIR/);
+  assert.equal(stopped.unchanged, false, 'country files were written');
+  assert.equal(readFileSync(join(stopped.out, 'index.json'), 'utf8'), readFileSync(STATS_INDEX, 'utf8'));
 });
 
 // SHLTR-120: a window opened earlier (SINCE moved back) keeps the drop checks over the previous window's years.
@@ -628,6 +710,8 @@ test('window check: the workflow verifies a bounded sample before the push, in d
   assert.ok(verify < steps.findIndex((s) => s.startsWith('name: Commit and push')), 'before the push');
   assert.match(yml, /args=\(--window\)/);
   assert.match(yml, /node pipeline\/stats\/verify-stats\.mjs "\$\{args\[@\]\}"/);
+  // A push that had to take in new commits of main tests the files again first: the index must still name their bytes.
+  assert.match(yml, /git rebase origin\/main\n\s+node --test pipeline\/stats\/stats\.test\.mjs\n\s+done/);
   for (const f of ['stats-refresh.yml', 'stats-ci.yml']) {
     const w = readFileSync(fileURLToPath(new URL(`../../.github/workflows/${f}`, import.meta.url)), 'utf8');
     assert.match(w, /runs-on: ubuntu-24\.04\b/, `${f}: a pinned runner image (HYG-5)`);
