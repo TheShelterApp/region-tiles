@@ -1,6 +1,6 @@
 // USGS ComCat download: CSV pages by era (PAGE_ERAS) of at most PAGE_LIMIT rows, ordered by time, at most one request
 // per MIN_REQUEST_INTERVAL_MS, cached on disk (CACHE_DIR, never in git).
-import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   COMCAT_BASE, PAGE_LIMIT, PAGE_ERAS, MIN_REQUEST_INTERVAL_MS, CACHE_DIR, MIN_MAGNITUDE, EVENT_TYPE,
@@ -65,8 +65,10 @@ export function eventsFromCSV(text) {
 const num = (s) => (s === undefined || s === '' ? NaN : Number(s));
 
 /**
- * One CSV row → `{id, time, t, mag, place, lat, lon, depth}` (`time` ISO 8601 to the second, `t` its epoch ms — the
- * published second, so an event sorts the same whether it was just read or read back from a published file).
+ * One CSV row → `{id, time, t, mag, place, lat, lon, depth, timeMs, mag1}` (`time` ISO 8601 to the second, `t` its
+ * epoch ms — the published second, so an event sorts the same whether it was just read or read back from a published
+ * file). `timeMs` and `mag1` are for the area tiles: the catalogue's milliseconds, and the magnitude to one decimal,
+ * rounded from ComCat's own figure (through `mag`'s two decimals a 4.949 would become 5.0).
  */
 export function toEvent(row, ix) {
   const id = row[ix.id];
@@ -87,6 +89,8 @@ export function toEvent(row, ix) {
     lat: Math.round(lat * 1000) / 1000,
     lon: Math.round(lon * 1000) / 1000,
     depth: Number.isFinite(depth) ? Math.round(depth * 10) / 10 : null,
+    timeMs: t,
+    mag1: Math.round(mag * 10) / 10,
   };
 }
 
@@ -138,6 +142,29 @@ export function eraSegments(startISO, endISO) {
 
 const cacheName = (start, end) =>
   `${start}_${end}.csv`.replace(/:/g, '').replace(/\.000Z/g, 'Z');
+
+const CACHE_FILE = /^(\d{4}-\d\d-\d\d)T(\d\d)(\d\d)(\d\d)Z_(\d{4}-\d\d-\d\d)T(\d\d)(\d\d)(\d\d)Z\.csv$/;
+
+/**
+ * The events of [start, end) from the cached pages alone, never asking ComCat: null unless every page of the range is
+ * there (one that runs past `end` will do, as the last half-year of a later cutoff does).
+ */
+export function cachedEvents(startISO, endISO, { cacheDir = CACHE_DIR } = {}) {
+  if (!existsSync(cacheDir)) return null;
+  const files = readdirSync(cacheDir).flatMap((name) => {
+    const m = CACHE_FILE.exec(name);
+    return m ? [{ name, start: Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`), end: Date.parse(`${m[5]}T${m[6]}:${m[7]}:${m[8]}Z`) }] : [];
+  });
+  const byId = new Map();
+  for (const page of pagesFor(startISO, endISO)) {
+    const file = files.filter((f) => f.start === Date.parse(page.start) && f.end >= Date.parse(page.end))
+      .sort((a, b) => b.end - a.end)[0];
+    if (!file) return null;
+    for (const e of eventsFromCSV(readFileSync(join(cacheDir, file.name), 'utf8'))) byId.set(e.id, e);
+  }
+  const [from, to] = [Date.parse(startISO), Date.parse(endISO)];
+  return [...byId.values()].filter((e) => e.t >= from && e.t < to);
+}
 
 // ---- HTTP ---------------------------------------------------------------------------------------------------------
 

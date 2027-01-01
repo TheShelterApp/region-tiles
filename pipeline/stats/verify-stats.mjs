@@ -7,6 +7,9 @@
 //      the box takes in a neighbour's or the open sea's events), and for comparison the offshore events a tighter cap
 //      of 1.8 degrees (about 200 km) would keep.
 // Reads the raw pages from the cache (run build-stats first); prints a Markdown table.
+// It also checks the area tiles (stats/tiles5/): the sum of their counts equals the number of events read since 1936
+// (of M4.5 or more by preferred magnitude), every row passes the row check (tiles5.mjs), and every file matches its
+// entry in the index.
 //   node pipeline/stats/verify-stats.mjs [ISO3 ...]
 //
 // --window (the refresh workflow, before its push; R16-FOLLOWUPS (4)): the same check, bounded to the last build's own
@@ -14,17 +17,19 @@
 // asks ComCat one /count per sample country (3 requests), never the whole catalogue (219 page requests on a fresh
 // runner). Per sample country it fails (exit 1) when the download falls short of ComCat's /count in the box by more
 // than the build's window tolerance, or when a window year's published bin differs from a recount of the window's
-// events assigned to the country. --accept-drop turns those into warnings, as for the build.
+// events assigned to the country. The tiles' rows of the window must be as many as the window's events, and every row of
+// every tile must pass. --accept-drop turns those into warnings, as for the build.
 //   node pipeline/stats/verify-stats.mjs --window [--accept-drop] [ISO3 ...]
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { INDEX_DIR } from '../../config.mjs';
-import { STATS_INDEX, STATS_ADM0_DIR } from './config.mjs';
+import { STATS_INDEX, STATS_ADM0_DIR, STATS_DIR, TILES_DIR_NAME, TILES_SINCE } from './config.mjs';
 import { fetchRange, comcatCount, baseParams, stats as httpStats } from './comcat.mjs';
 import { loadRegions } from './assign.mjs';
 import { windowCountProblem } from './plausibility.mjs';
 import { yearOf } from './aggregate.mjs';
 import { judge } from './build-stats.mjs';
+import { inTiles, readTilesIndex, rowProblems } from './tiles5.mjs';
 
 // Japan, Indonesia, Chile, Turkey, Italy, Iceland; Afghanistan (landlocked); Vanuatu (island state).
 const DEFAULT_SAMPLE = ['JPN', 'IDN', 'CHL', 'TUR', 'ITA', 'ISL', 'AFG', 'VUT'];
@@ -69,6 +74,50 @@ export function windowCheck({ id, events, contains, comcatBox, doc, assign, wind
   };
 }
 
+/**
+ * The published area tiles against the events read: `events` is the download of [fromMs, until) as fetchRange returns
+ * it. Returns what was counted and the problems (strings).
+ */
+export function tilesCheck({ statsDir, events, fromMs, until }) {
+  const index = readTilesIndex(statsDir);
+  if (!index) return { files: 0, rows: 0, bytes: 0, problems: ['there is no stats/tiles5/index.json: run build-stats first'] };
+  const dir = join(statsDir, TILES_DIR_NAME);
+  const untilMs = Date.parse(until);
+  const startMs = Math.max(fromMs, Date.parse(TILES_SINCE));
+  const problems = [];
+  if (index.until !== until) problems.push(`the tiles are up to ${index.until}, the statistics up to ${until}`);
+  const tiles = new Map();
+  let bytes = 0;
+  for (const entry of index.tiles) {
+    const file = join(dir, `${entry.id}.json`);
+    if (!existsSync(file)) { problems.push(`tile ${entry.id}: listed, but there is no file`); continue; }
+    const { rows } = JSON.parse(readFileSync(file, 'utf8'));
+    const size = statSync(file).size;
+    bytes += size;
+    if (rows.length !== entry.count || size !== entry.bytes) {
+      problems.push(`tile ${entry.id}: ${rows.length} rows in ${size} bytes, the index says ${entry.count} in ${entry.bytes}`);
+    }
+    tiles.set(entry.id, rows);
+  }
+  const unlisted = readdirSync(dir).filter((f) => f !== 'index.json' && !tiles.has(f.replace(/\.json$/, '')));
+  if (unlisted.length) problems.push(`files the index does not list: ${unlisted.slice(0, 5).join(', ')}`);
+  problems.push(...rowProblems(tiles, { untilMs }));
+
+  // ComCat's endtime is inclusive: an event at the cut-off's second belongs to the next run.
+  const read = events.filter((e) => inTiles(e) && e.timeMs >= startMs && e.t < untilMs).length;
+  let rows = 0;
+  let total = 0;
+  for (const list of tiles.values()) {
+    total += list.length;
+    for (const row of list) if (row[0] >= startMs) rows++;
+  }
+  if (total !== index.total) problems.push(`the tiles hold ${total} rows, the index says ${index.total}`);
+  if (rows !== read) problems.push(`the tiles hold ${rows} events from ${new Date(startMs).toISOString()} on, ${read} were read`);
+  return { files: tiles.size, rows, bytes, problems };
+}
+
+const tilesLine = (t) => `Area tiles: ${t.files} files, ${t.bytes} bytes; ${t.rows} events in the checked window.`;
+
 async function verifyWindow({ sample, acceptDrop }) {
   const index = JSON.parse(readFileSync(STATS_INDEX, 'utf8'));
   const adm0 = new Map(JSON.parse(readFileSync(join(INDEX_DIR, 'adm0.json'), 'utf8')).map((e) => [e.id, e]));
@@ -98,6 +147,9 @@ async function verifyWindow({ sample, acceptDrop }) {
   console.log('| Country | ComCat /count in its box | Downloaded in the box | Published, window years | Recount, window years |');
   console.log('|---|---:|---:|---:|---:|');
   for (const r of rows) console.log(`| ${r.name} (${r.id}) | ${r.comcatBox} | ${r.downloadedBox} | ${r.published} | ${r.recount} |`);
+  const tiles = tilesCheck({ statsDir: STATS_DIR, events, fromMs: Date.parse(windowStart), until });
+  console.log(`\n${tilesLine(tiles)}`);
+  problems.push(...tiles.problems);
   // The build has written the files on the runner by now; the refusal stops the workflow before its commit and push.
   judge(problems, { acceptDrop, log: console.log, outcome: VERIFY_OUTCOME });
 }
@@ -144,11 +196,12 @@ async function verifyAll(sample) {
   for (const r of rows) {
     console.log(`| ${r.name} (${r.id}) | ${r.comcatBox} | ${r.downloadedBox} | ${r.published} | ${r.onshore} | ${r.offshore} | ${r.assignedInBox} | ${r.offshoreTight} |`);
   }
+  const tiles = tilesCheck({ statsDir: STATS_DIR, events, fromMs: Date.parse(since), until });
+  console.log(`\n${tilesLine(tiles)}`);
   const bad = rows.filter((r) => r.published !== r.onshore + r.offshore);
-  if (bad.length) {
-    console.error(`\n✗ published totals differ from a recount: ${bad.map((r) => r.id).join(', ')}`);
-    process.exit(1);
-  }
+  if (bad.length) console.error(`\n✗ published totals differ from a recount: ${bad.map((r) => r.id).join(', ')}`);
+  for (const p of tiles.problems) console.error(`✗ ${p}`);
+  if (bad.length || tiles.problems.length) process.exit(1);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

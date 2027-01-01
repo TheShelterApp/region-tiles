@@ -1,4 +1,4 @@
-// Configuration of the area-history statistics (stats/): what is counted, where the raw ComCat pages are cached and
+// Configuration of the area-history statistics and the area tiles (stats/): what is counted, where the raw ComCat pages are cached and
 // how events are assigned to a country. Every tunable lives here so a run is reproducible.
 
 import { join } from 'node:path';
@@ -56,6 +56,16 @@ export const CACHE_DIR = process.env.COMCAT_CACHE_DIR || join(ROOT, '.cache', 'c
 export const STATS_DIR = process.env.STATS_OUT_DIR || join(ROOT, 'stats');
 export const STATS_ADM0_DIR = join(STATS_DIR, 'adm0');
 export const STATS_INDEX = join(STATS_DIR, 'index.json');
+
+/**
+ * The area tiles (stats/tiles5/, tiles5.mjs; SHLTR-189): every event since TILES_SINCE in squares of TILE_DEGREES. They
+ * start later than the country statistics: before 1936 ComCat is too sparse for a count around a place. Bump the
+ * schema on an incompatible change of a square or of its index (the app checks it; the next run is then a full one).
+ */
+export const TILES_DIR_NAME = 'tiles5';
+export const TILES_SCHEMA_VERSION = 1;
+export const TILES_SINCE = '1936-01-01T00:00:00Z';
+export const TILE_DEGREES = 5;
 
 /** Schema of stats/index.json and stats/adm0/<ISO3>.json. Bump on an incompatible change (the app checks it). */
 export const SCHEMA_VERSION = 1;

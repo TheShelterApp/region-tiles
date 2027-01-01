@@ -204,6 +204,7 @@ lists on the Previous earthquakes screen behind it.
 stats/
   index.json            # schema, window, source, assignment rule, totals, {ISO3: count} for every country
   adm0/<ISO3>.json      # one country (every ADM0 id of index/adm0.json, zero counts included)
+  tiles5/               # every event since 1936 by 5-degree square (below, "Area tiles")
 ```
 
 Served from `main` (refreshed monthly, so no tag):
@@ -276,6 +277,7 @@ npm run stats                 # incremental: from 1 January of the year of (last
 npm run stats -- --full       # everything since 1500 (cached pages before the revision window are reused)
 npm run stats -- --until=2026-10-06   # a fixed cutoff: the same cutoff gives the same files
 npm run stats -- --accept-drop        # publish although the plausibility checks fail (below; review the log first)
+# every `npm run stats` also writes the area tiles, stats/tiles5/ (below, "Area tiles")
 npm run test:stats            # unit tests, the real-polygon assignments, the published files' schema and totals
 npm run stats:verify          # compare with ComCat /count (below)
 npm run stats:verify -- --window   # the same, bounded to the last build's window and 3 countries (the workflow's check)
@@ -310,7 +312,7 @@ max-age, so a bad publish could not be taken back in time):
   move `SINCE` back (the next run is then a full one by itself);
 - against the published files (same filter, a cutoff no earlier, a start no later): the global total may drop by at
   most 1 %, a year's global count by at most max(10, 5 %), and, with the same assignment rule and regions, a country's
-  total by at most max(10, 3 %). A window opened earlier is compared over the published window's years, so moving the
+  total by at most max(10, 3 %); the area tiles have checks of their own ("Area tiles"). A window opened earlier is compared over the published window's years, so moving the
   start keeps every drop check (the move from 1936 to 1500 was compared over 1936–2026). ComCat's revisions delete
   duplicates and move a few events across M4.5; the catalogue grows.
 
@@ -328,7 +330,7 @@ A run that fails the plausibility checks pushes nothing (run it again later, or 
 manual run with `dry_run` builds, tests and verifies without committing or pushing. Before the push the workflow runs
 `verify-stats.mjs --window` (R16-FOLLOWUPS (4)): for Japan, Chile and Afghanistan, ComCat's `/count` inside the box over
 the run's window against the download (short by more than the window tolerance fails), and the published bins of the
-window's years against a recount of its events. It reads the pages the build cached and asks ComCat 3 `/count`s; the
+window's years against a recount of its events, and checks the area tiles. It reads the pages the build cached and asks ComCat 3 `/count`s; the
 full verification below would read the whole catalogue again (219 page requests on a fresh runner). Checked
 2026-10-14 on a copy of the files: a full and then an incremental build to 2026-10-14, each verified with 3 requests,
 every box and every window bin equal. The runner image is pinned (`ubuntu-24.04`, HYG-5).
@@ -368,3 +370,87 @@ their boxes count for them offshore. Earthquakes before the 1960s are the
 large ones only (ComCat's early years come from the ISC-GEM catalogue), so the histogram's first decades are sparse;
 before 1900 ComCat holds the historical catalogues' earthquakes only, nearly all of them in North America and the
 Caribbean.
+
+## Area tiles
+
+Every ComCat earthquake of magnitude 4.5 or more since 1936, by 5-degree square: what TheShelter reads to count and
+list all the earthquakes within 300 km of a place over 90 years (SHLTR-189). A country file cannot answer that, as it
+holds a country's totals and only its strongest and latest events. The app shows the counts with the line
+
+> M 4.5 and stronger. Older years are less complete.
+
+because that is what the catalogue is: the growth from 1936 to the 1970s is mostly more seismic stations, not more
+earthquakes. A place whose first event is later than 1936 is titled with its real span. The tiles start in 1936, not in
+1500 like the country statistics: before that the catalogue is far too sparse for a count around a point.
+
+```
+stats/tiles5/
+  index.json                  # cut-off, first year, filter, and every non-empty square with its count and size
+  <latIndex>_<lonIndex>.json  # one square; a square without events has no file
+```
+
+Served from the same mirrors as the statistics, static files only:
+
+```
+https://cdn.jsdelivr.net/gh/TheShelterApp/region-tiles@main/stats/tiles5/index.json
+https://raw.githubusercontent.com/TheShelterApp/region-tiles/main/stats/tiles5/7_28.json
+```
+
+`index.json` (`schemaVersion` 1):
+
+```json
+{
+  "schemaVersion": 1,
+  "since": "1936-01-01T00:00:00Z", "until": "2027-01-01T00:00:00Z", "firstYear": 1936,
+  "minMagnitude": 4.5, "eventType": "earthquake", "tileDegrees": 5,
+  "columns": ["timeMs", "lat", "lon", "mag", "id", "place"],
+  "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)", "attribution": "…",
+  "files": "{latIndex}_{lonIndex}.json",
+  "total": 308457,
+  "tiles": [ {"id": "-17_-9", "count": 1, "bytes": 106}, …, {"id": "0_25", "count": 8381, "bytes": 693627}, … ]
+}
+```
+
+A square holds packed rows, sorted by time (equal times by id):
+
+```json
+{"schemaVersion":1,"id":"7_28","rows":[
+[1299822384120,38.297,142.373,9.1,"official20110311054624120_30","2011 Great Tohoku Earthquake, Japan"],
+…
+]}
+```
+
+| Column | Meaning |
+|---|---|
+| `timeMs` | origin time, milliseconds since 1970 UTC (negative before 1970) |
+| `lat`, `lon` | epicentre, degrees, 3 decimals |
+| `mag` | preferred magnitude, 1 decimal, so the ranges "7 and up", "5 to 6.9" and "4.5 to 4.9" leave no gap |
+| `id` | ComCat event id (its page is `https://earthquake.usgs.gov/earthquakes/eventpage/<id>`) |
+| `place` | ComCat's place text as published (English) |
+
+An event ComCat answers with although its preferred magnitude is under 4.5 (one so far, an M3.4 of 2004) has no row.
+
+**Squares.** `latIndex = floor(lat / 5)` (-18 to 17; 90° N counts into 17) and `lonIndex = floor(lon / 5)` wrapped into
+-36 to 35 (180° is -180°), from the row's published coordinates: a point on a border belongs to the square north or
+east of it. **To read a circle**, fetch the listed squares it touches (across the antimeridian; all longitudes when it
+reaches a pole), then keep the rows within the radius by great-circle distance (Earth radius 6,371 km).
+[`pipeline/stats/tiles5.mjs`](pipeline/stats/tiles5.mjs) (`tilesForCircle`, `rowsWithin`) is the reference.
+
+A square carries no cut-off date, so one without new events keeps its bytes from month to month. At the CDN edge the
+index and a square can be a few hours apart after a refresh: a reader takes the rows it gets and does not require them
+to match the index's count.
+
+**Size** (2027-01-01 cut-off): 1,395 squares with 308,457 events, 25 MB in all (6.7 MB gzipped file by file); the
+largest square holds 8,381 events in 694 KB (174 KB gzipped); the index is 61 KB (9.5 KB gzipped).
+
+**Building and checks.** `npm run stats` writes the tiles from the download it already makes; the monthly workflow
+needs no change. An increment replaces the rows of its window and takes the older rows from the published tiles, which
+gives a full run's files (apart from ComCat's revisions of older events, which arrive each January). A run with no
+tiles yet, with tiles of another cut-off or format, or with a square short of rows is a full one by itself. Before
+anything is written: every row passes the row check (time in [1936, cut-off), coordinates in range, magnitude 4.5 to
+10 with one decimal, an id, the right square, time order); the tiles' total is within 10 events of what the country and
+open-ocean histograms count since 1936 and has not dropped by more than 1 % against the published tiles
+(`--accept-drop` turns these into warnings too). `npm run stats:verify` checks that the sum of the tile counts equals
+the number of events read, that every row passes and that every file matches its index entry; with `--window` (the
+workflow) it compares the window's rows with the window's events. The refresh commits the squares that changed, so the
+repository's history grows by them every month.
