@@ -14,6 +14,10 @@ updates:
       # mapshaper decides the published geometry: a new major or minor version is taken by hand, with a rebuild.
       - dependency-name: "mapshaper"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # better-sqlite3 brings its own SQLite, and a newer SQLite writes the place names pack with other bytes than the
+      # committed release. Every version is taken by hand, in the pull request that builds a new places release.
+      - dependency-name: "better-sqlite3"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
 
   - package-ecosystem: github-actions
     directory: "/"
