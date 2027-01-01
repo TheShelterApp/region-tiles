@@ -338,7 +338,9 @@ repository does not let Actions open pull requests. No other secret. GitHub paus
 repository after 60 days without activity; the monthly commit is that activity. `.github/workflows/stats-ci.yml` runs
 `npm run test:stats` on every change to the pipeline or the files, and `.github/workflows/ci.yml` runs those tests and
 `npm run test:pipeline` on every pull request. Every action in the workflows is pinned by commit;
-`.github/dependabot.yml` proposes updates weekly.
+`.github/dependabot.yml` proposes updates weekly. It does not propose better-sqlite3: a newer one
+can bring another SQLite, which writes the place names pack with other bytes, so it is updated together with a new places
+release.
 
 **Verification** (2026-10-17, cutoff 2026-10-17 00:00 UTC, `npm run stats:verify`): the whole download equals ComCat's
 own count (312,148 events since 1500), and inside each sample country's box the download equals ComCat's `/count`
