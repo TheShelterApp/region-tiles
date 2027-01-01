@@ -9,7 +9,8 @@
 # A wrong ComCat answer fails the build before any file is written (XR-1, round 16; README "Refresh"): an empty page, a
 # window short of ComCat's own /count (per era), an earthquake ComCat lists before 1500 (move SINCE back), or counts
 # that drop against the published files. Nothing is pushed then; run it again later, or with `accept_drop` after
-# reviewing a genuine large revision in the log. Before the push a bounded verification (verify-stats.mjs --window:
+# reviewing a genuine large revision in the log. The build writes stats/index.json last, with the sha256 and size of every
+# country file, and the tests compare them with the files. Before the push a bounded verification (verify-stats.mjs --window:
 # 3 sample countries, 3 ComCat requests) checks the built files against ComCat's /count in each sample box and a
 # recount of the window. `dry_run` builds, tests and verifies without committing or pushing.
 name: Area history statistics
@@ -94,8 +95,10 @@ jobs:
           git commit -m "stats: area history up to ${until}"
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
-            # main moved during the run (only this workflow writes stats/, so the rebase has nothing to resolve).
+            # main moved during the run (only this workflow writes stats/, so the rebase has nothing to resolve). The
+            # tests run again on the result: stats/index.json must still name the bytes of every country file.
             git fetch --deepen=100 origin main
             git rebase origin/main
+            node --test pipeline/stats/stats.test.mjs
           done
           exit 1
