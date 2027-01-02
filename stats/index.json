@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-02T11:34:16Z",
+  "generatedAt": "2027-01-02T11:54:47Z",
   "since": "1500-01-01T00:00:00Z",
   "until": "2027-01-02T00:00:00Z",
   "minMagnitude": 4.5,
@@ -545,5 +545,6 @@
     "ZAF": {"sha256":"e5d0f09da4a8c476fb7d90699a06d034d5f53aa9373dbda7186ef6506d9ebf28","bytes":7280},
     "ZMB": {"sha256":"63913cd0cb0f6b750e1b3bbb45b39c23d72576be98c06650f2132778184a38be","bytes":7198},
     "ZWE": {"sha256":"844eae4f3f0d338dba17e813829a4e1778f5dff8507ba527fbde5f50283921ce","bytes":5295}
-  }
+  },
+  "tiles5": {"sha256":"6332e65d49a394609bac61e29aeed7a0eec7f782ddbffca81d0118d1bc758059","bytes":167247}
 }
