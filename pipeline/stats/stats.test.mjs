@@ -1,8 +1,8 @@
-// node --test pipeline/stats/stats.test.mjs — the CSV reader, the paging, the country assignment, the incremental merge
-// and the checks that keep a wrong ComCat answer from being published.
+// node --test pipeline/stats/stats.test.mjs — the CSV reader, the paging, the country assignment, the incremental merge,
+// the area tiles and the checks that keep a wrong ComCat answer from being published.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -10,15 +10,26 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   parseCSV, eventsFromCSV, pagesFor, eraSegments, fetchPage, comcatCount, baseParams, pageMustHaveRows, setRequestIntervalForTests,
+  cachedEvents,
 } from './comcat.mjs';
 import { makeAssigner, polygonsOf, loadRegions, levelForMagnitude } from './assign.mjs';
 import { aggregate, histogramYears, formatJSON, yearStart } from './aggregate.mjs';
 import {
   comparison, countsFrom, earlierEventsProblem, plausibilityProblems, readPublished, windowCountProblem,
 } from './plausibility.mjs';
-import { judge, withFileEntries } from './build-stats.mjs';
-import { VERIFY_OUTCOME, windowCheck, WINDOW_SAMPLE } from './verify-stats.mjs';
-import { SINCE, STATS_DIR, STATS_INDEX, SCHEMA_VERSION, TOP_LARGEST, TOP_RECENT } from './config.mjs';
+import { judge, withFileEntries, withTilesPointer } from './build-stats.mjs';
+import {
+  VERIFY_OUTCOME, checkChain, repositoryBytes, repositorySizeProblem, tilesCheck, windowCheck, WINDOW_SAMPLE,
+} from './verify-stats.mjs';
+import {
+  buildTiles, chainProblems, distanceKm, readTiles, readTilesIndex, rewriteTileEntries, rowCount, rowProblem,
+  rowProblems, rowsWithin, tileCountProblems, tileFileEntry, tileName, tilesForCircle, tilesPointer, withTileEntries,
+  writeTiles,
+} from './tiles5.mjs';
+import {
+  SINCE, STATS_DIR, STATS_INDEX, SCHEMA_VERSION, TOP_LARGEST, TOP_RECENT, MIN_MAGNITUDE, EVENT_TYPE, TILE_DEGREES,
+  TILES_SCHEMA_VERSION, TILES_SINCE, TILES_INDEX_MAX_BYTES, TILE_MAX_BYTES, REPOSITORY_MAX_BYTES,
+} from './config.mjs';
 import { INDEX_DIR } from '../../config.mjs';
 
 test('CSV: quoted commas, doubled quotes, CRLF', () => {
@@ -40,6 +51,7 @@ test('ComCat CSV rows become events; incomplete and non-earthquake rows are drop
     {
       id: 'official20110311054624120_30', time: '2011-03-11T05:46:24Z', t: undefined, mag: 9.1,
       place: '2011 Great Tohoku Earthquake, Japan', lat: 38.297, lon: 142.373, depth: 29,
+      timeMs: Date.parse('2011-03-11T05:46:24.120Z'), mag1: 9.1,
     },
   );
 });
@@ -311,6 +323,7 @@ test('published files: index.json names the sha256 and size of every country fil
   const index = JSON.parse(readFileSync(STATS_INDEX, 'utf8'));
   assert.deepEqual(Object.keys(index.files), Object.keys(index.countries));
   for (const [id, entry] of Object.entries(index.files)) {
+    assert.match(id, /^[A-Z]{3}$/, 'country codes only: the feed refuses an index with another key');
     assert.deepEqual(Object.keys(entry), ['sha256', 'bytes'], id);
     assert.match(entry.sha256, /^[0-9a-f]{64}$/, id);
   }
@@ -354,6 +367,13 @@ test('--files-only: writes the entries again from the files, without a request, 
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(readFileSync(join(out, 'index.json'), 'utf8'), published);
   assert.match(run('--files-only', '--full').stderr, /--files-only takes no other argument/);
+});
+
+// What the refresh workflow runs after the build, and again after a rebase: no index names other bytes than the files'.
+test('published files: the hashes hold from stats/index.json to every area tile', { skip: !existsSync(STATS_INDEX) }, () => {
+  assert.deepEqual(chainProblems(STATS_DIR), []);
+  const index = JSON.parse(readFileSync(STATS_INDEX, 'utf8'));
+  assert.equal(index.tiles5 === undefined, !existsSync(join(STATS_DIR, 'tiles5', 'index.json')));
 });
 
 // ---- XR-1 (round 16): a wrong ComCat answer fails the build before anything is written ------------------------------
@@ -513,6 +533,11 @@ const buildScript = fileURLToPath(new URL('./build-stats.mjs', import.meta.url))
 function runBuildWithStub(stubSource, args = [], prepare = () => {}) {
   const out = tempDir('stats-copy');
   cpSync(STATS_DIR, out, { recursive: true });
+  // Published files from before the tiles would make every run a full one: an empty set of tiles of the same cut-off
+  // keeps these builds incremental (the copy's index.json does not name it, which a build does not ask for).
+  if (!readTilesIndex(out)) {
+    writeTiles(out, new Map(), { untilMs: Date.parse(JSON.parse(readFileSync(STATS_INDEX, 'utf8')).until) });
+  }
   prepare(out);
   const stub = join(tempDir('stub'), 'stub.mjs');
   writeFileSync(stub, stubSource);
@@ -590,6 +615,7 @@ test('build: a shrunken catalogue that agrees with its /count fails on the drop;
   assert.match(accepted.r.stdout, /⚠ accepted \(--accept-drop\): the global total drops/);
   assert.equal(accepted.unchanged, false, 'written under --accept-drop');
   assert.deepEqual(fileEntryProblems(accepted.out), [], 'the new index names the new files');
+  assert.deepEqual(chainProblems(accepted.out), [], 'and the new tiles');
 
   // A run that stops while it writes the country files leaves the index as it was: index.json is written last.
   const stopped = runBuildWithStub(stub, ['--accept-drop'], (out) => {
@@ -715,5 +741,526 @@ test('window check: the workflow verifies a bounded sample before the push, in d
   for (const f of ['stats-refresh.yml', 'stats-ci.yml']) {
     const w = readFileSync(fileURLToPath(new URL(`../../.github/workflows/${f}`, import.meta.url)), 'utf8');
     assert.match(w, /runs-on: ubuntu-24\.04\b/, `${f}: a pinned runner image (HYG-5)`);
+  }
+});
+
+// ---- Area tiles (SHLTR-189) ---------------------------------------------------------------------------------------
+
+test('tile magnitudes are rounded from ComCat\'s own figure, and times keep their milliseconds', () => {
+  const events = eventsFromCSV([
+    CSV_HEADER,
+    csvRow('a', '1935-12-31T23:59:59.999Z', 4.949),
+    csvRow('b', '1960-05-22T19:11:20.123Z', 6.96),
+    csvRow('c', '2026-01-01T00:00:00.000Z', 4.95),
+  ].join('\n'));
+  assert.deepEqual(events.map((e) => e.mag1), [4.9, 7, 5]);
+  assert.deepEqual(events.map((e) => e.mag), [4.95, 6.96, 4.95], 'the country files keep two decimals');
+  assert.equal(events[1].timeMs, Date.parse('1960-05-22T19:11:20.123Z'));
+  assert.equal(events[1].t, Date.parse('1960-05-22T19:11:20.000Z'));
+});
+
+test('tiles: an event ComCat lists with a preferred magnitude under the floor has no row, and loses the old one', () => {
+  const windowStartMs = yearStart(2025);
+  const e = event('low', '2025-03-01T00:00:00Z', 35.5, -120.8, 4.6);
+  const older = event('older', '2004-05-17T21:41:12Z', 35.5, -120.8, 3.4);
+  const previous = buildTiles({ events: [e, older], windowStartMs: Date.parse(SINCE) });
+  assert.deepEqual([...previous.values()].flat().map((r) => r[4]), ['low']);
+  assert.equal(rowCount(buildTiles({ events: [{ ...e, mag1: 4.4 }], previous, windowStartMs })), 0);
+});
+
+test('tile index: floor() of 5 degrees, the longitude wrapped at the antimeridian, 90 N in the top row', () => {
+  for (const [value, index] of [[0, 0], [4.999, 0], [5, 1], [-0.001, -1]]) {
+    assert.equal(tileName(value, 0), `${index}_0`, `latitude ${value}`);
+    assert.equal(tileName(0, value), `0_${index}`, `longitude ${value}`);
+  }
+  assert.equal(tileName(0, 179.999), '0_35');
+  assert.equal(tileName(0, -180), '0_-36');
+  assert.equal(tileName(0, 180), '0_-36', '180 E is 180 W');
+  assert.equal(tileName(90, 0), '17_0');
+  assert.equal(tileName(-90, 0), '-18_0');
+  assert.equal(tileName(-0, -0), '0_0');
+});
+
+const event = (id, iso, lat, lon, mag = 5) => ({ id, timeMs: Date.parse(iso), t: Math.floor(Date.parse(iso) / 1000) * 1000, lat, lon, mag1: mag, place: `near ${id}` });
+const TWENTY = [
+  event('e01', '1935-12-31T23:59:59.999Z', 1, 1), // before 1936: in no tile
+  event('e02', '1936-01-01T00:00:00.000Z', 0, 0),
+  event('e03', '1940-01-01T00:00:00.000Z', 4.999, 4.999),
+  event('e04', '1941-01-01T00:00:00.000Z', 5, 0),
+  event('e05', '1942-01-01T00:00:00.000Z', 0, 5),
+  event('e06', '1943-01-01T00:00:00.000Z', -0.001, 0),
+  event('e07', '1944-01-01T00:00:00.000Z', 0, -0.001),
+  event('e08', '1945-01-01T00:00:00.000Z', -0.001, -0.001),
+  event('e09', '1946-01-01T00:00:00.000Z', 0, 179.999),
+  event('e10', '1947-01-01T00:00:00.000Z', 0, 180),
+  event('e11', '1948-01-01T00:00:00.000Z', 0, -180),
+  event('e12', '1949-01-01T00:00:00.000Z', 90, 0),
+  event('e13', '1950-01-01T00:00:00.000Z', -90, 0),
+  event('e14', '2011-03-11T05:46:24.120Z', 38.297, 142.373, 9.1),
+  event('e15', '2011-03-11T06:15:40.000Z', 36.281, 141.111, 7.9),
+  event('e16', '2000-06-01T00:00:00.000Z', 38.1, 142.1),
+  event('e17', '1999-08-17T00:01:39.000Z', 40.76, 29.955, 7.6),
+  event('e18', '2007-09-12T11:10:26.000Z', -4.438, 101.367, 8.4),
+  event('e20', '2010-01-01T00:00:00.000Z', 2, 2),
+  event('e19', '2010-01-01T00:00:00.000Z', 2, 2),
+];
+
+test('a fixture of 20 events gives the expected tiles, rows sorted by time then id', () => {
+  assert.equal(TWENTY.length, 20);
+  const tiles = buildTiles({ events: TWENTY, windowStartMs: Date.parse(SINCE) });
+  assert.deepEqual(Object.fromEntries([...tiles].map(([name, rows]) => [name, rows.map((r) => r[4])])), {
+    '0_0': ['e02', 'e03', 'e19', 'e20'],
+    '1_0': ['e04'],
+    '0_1': ['e05'],
+    '-1_0': ['e06'],
+    '0_-1': ['e07'],
+    '-1_-1': ['e08'],
+    '0_35': ['e09'],
+    '0_-36': ['e10', 'e11'],
+    '17_0': ['e12'],
+    '-18_0': ['e13'],
+    '7_28': ['e16', 'e14', 'e15'],
+    '8_5': ['e17'],
+    '-1_20': ['e18'],
+  });
+  assert.equal(rowCount(tiles), 19);
+  assert.deepEqual(tiles.get('7_28')[1], [Date.parse('2011-03-11T05:46:24.120Z'), 38.297, 142.373, 9.1, 'e14', 'near e14']);
+  assert.deepEqual(rowProblems(tiles, { untilMs: Date.UTC(2026, 0, 1) }), []);
+});
+
+// A deterministic catalogue spread over the globe.
+const scattered = (n, seed = 5) => {
+  let s = seed;
+  const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  return catalogue(n, seed + 1).map((e) => ({
+    ...e, timeMs: e.t, mag1: e.mag, lat: Math.round((rnd() * 180 - 90) * 1000) / 1000, lon: Math.round((rnd() * 360 - 180) * 1000) / 1000,
+  }));
+};
+
+test('tiles: an increment over the previous squares equals a full run', () => {
+  const all = scattered(3000);
+  const oldCutoff = Date.UTC(2025, 6, 15);
+  const windowStartMs = yearStart(2024);
+  const previous = buildTiles({ events: all.filter((e) => e.t < oldCutoff), windowStartMs: Date.parse(SINCE) });
+  // The window as ComCat lists it later: one event deleted, one moved to another square.
+  const inWindow = all.filter((e) => e.t >= windowStartMs);
+  const now = inWindow.slice(1).map((e, i) => (i === 0 ? { ...e, lat: -e.lat, lon: -e.lon } : e));
+  const incremental = buildTiles({ events: now, previous, windowStartMs });
+  const full = buildTiles({ events: [...all.filter((e) => e.t < windowStartMs), ...now], windowStartMs: Date.parse(SINCE) });
+  assert.deepEqual(incremental, full);
+  // An older event whose revised time moved it into the window is counted once, where the window puts it.
+  const moved = { ...all.find((e) => e.t < windowStartMs), timeMs: windowStartMs, t: windowStartMs };
+  const once = buildTiles({ events: [...now, moved], previous, windowStartMs });
+  assert.equal(rowCount(once), rowCount(full));
+});
+
+test('the squares a circle touches hold every event within it, across the antimeridian and round a pole', () => {
+  assert.deepEqual(tilesForCircle(0.5, 179.9, 300).filter((n) => n.startsWith('0_')).sort(), ['0_-36', '0_35']);
+  assert.equal(tilesForCircle(89, 10, 300).length, 72, 'every longitude of the top row');
+  assert.deepEqual(tilesForCircle(2.5, 2.5, 100), ['0_0']);
+  // Points at every bearing, just inside 300 km of a centre, lie in a listed square.
+  const R = 6371;
+  const deg = 180 / Math.PI;
+  for (const [lat, lon] of [[0, 0], [52.5, 13.4], [-3.03, 99.2], [68, -179.5], [-84, 100], [88.5, 0], [4.99, -5.01]]) {
+    const listed = new Set(tilesForCircle(lat, lon, 300));
+    for (let bearing = 0; bearing < 360; bearing += 3) {
+      const [d, b, p] = [299.9 / R, bearing / deg, lat / deg];
+      const q = Math.asin(Math.sin(p) * Math.cos(d) + Math.cos(p) * Math.sin(d) * Math.cos(b));
+      const l = lon / deg + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p), Math.cos(d) - Math.sin(p) * Math.sin(q));
+      const [y, x] = [q * deg, ((((l * deg + 180) % 360) + 360) % 360) - 180];
+      assert.ok(distanceKm(lat, lon, y, x) <= 300);
+      assert.ok(listed.has(tileName(y, x)), `${lat},${lon} bearing ${bearing}: ${tileName(y, x)}`);
+    }
+  }
+});
+
+test('row check and count check: a wrong row or a lost row is a problem', () => {
+  const ok = [Date.parse('2011-03-11T05:46:24.120Z'), 38.297, 142.373, 9.1, 'x', ''];
+  const options = { untilMs: Date.UTC(2026, 0, 1) };
+  assert.equal(rowProblem(ok, '7_28', options), null);
+  const broken = (i, value) => ok.map((v, j) => (j === i ? value : v));
+  for (const [row, name, expected] of [
+    [ok.slice(0, 5), '7_28', /columns/],
+    [broken(0, Date.UTC(1935, 0, 1)), '7_28', /time/],
+    [broken(0, options.untilMs), '7_28', /time/],
+    [broken(1, 91), '7_28', /latitude/],
+    [broken(2, 181), '7_28', /longitude/],
+    [broken(3, 4.4), '7_28', /magnitude/],
+    [broken(3, 9.15), '7_28', /magnitude/],
+    [broken(4, ''), '7_28', /id/],
+    [broken(5, null), '7_28', /place/],
+    [ok, '0_0', /belongs to the square 7_28/],
+  ]) assert.match(rowProblem(row, name, options), expected);
+  assert.match(rowProblems(new Map([['7_28', [ok, broken(0, ok[0] - 1)]]]), options)[0], /not sorted by time/);
+  const many = rowProblems(new Map([['0_0', Array.from({ length: 9 }, () => ok)]]), options);
+  assert.equal(many.length, 6);
+  assert.match(many.at(-1), /4 more/);
+
+  assert.deepEqual(tileCountProblems({ total: 1000, histogramTotal: 1010, previousTotal: 1010 }), []);
+  assert.deepEqual(tileCountProblems({ total: 1000, histogramTotal: 1000, previousTotal: null }), []);
+  assert.match(tileCountProblems({ total: 1000, histogramTotal: 1011, previousTotal: null })[0], /histograms since 1936 count 1011/);
+  assert.match(tileCountProblems({ total: 1000, histogramTotal: 1000, previousTotal: 1100 })[0], /drops from 1100 to 1000/);
+});
+
+test('tile files: index with counts and sizes, empty squares removed, only a whole matching set is built on', () => {
+  const dir = tempDir('tiles');
+  const untilMs = Date.UTC(2026, 0, 1);
+  const until = '2026-01-01T00:00:00Z';
+  assert.equal(readTiles(dir, { until }), null, 'no tiles yet');
+  const tiles = buildTiles({ events: TWENTY, windowStartMs: Date.parse(SINCE) });
+  const index = writeTiles(dir, tiles, { untilMs });
+  assert.deepEqual(readTilesIndex(dir), index);
+  assert.deepEqual(
+    [index.since, index.until, index.firstYear, index.minMagnitude, index.tileDegrees, index.total, index.tiles.length],
+    [TILES_SINCE, until, 1936, MIN_MAGNITUDE, 5, 19, 13],
+  );
+  assert.deepEqual(index.tiles.slice(0, 3).map((f) => f.id), ['-18_0', '-1_-1', '-1_0'], 'south to north, west to east');
+  for (const { id, count, bytes, sha256 } of index.tiles) {
+    const file = join(dir, 'tiles5', `${id}.json`);
+    assert.equal(statSync(file).size, bytes);
+    assert.equal(sha256, sha256Of(readFileSync(file)), id);
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    assert.deepEqual([doc.schemaVersion, doc.id, doc.rows.length], [TILES_SCHEMA_VERSION, id, count]);
+  }
+  assert.deepEqual(readTiles(dir, { until }), tiles);
+  assert.equal(readTiles(dir, { until: '2025-01-01T00:00:00Z' }), null, 'another cut-off than the country files');
+
+  // The same rows give the same bytes under a later cut-off, and a square that emptied loses its file.
+  const before = readFileSync(join(dir, 'tiles5', '0_0.json'), 'utf8');
+  tiles.delete('8_5');
+  writeTiles(dir, tiles, { untilMs: untilMs + 86_400_000 });
+  assert.equal(readFileSync(join(dir, 'tiles5', '0_0.json'), 'utf8'), before);
+  assert.equal(existsSync(join(dir, 'tiles5', '8_5.json')), false);
+
+  const check = (events) => tilesCheck({ statsDir: dir, events, fromMs: Date.parse(SINCE), until: '2026-01-02T00:00:00Z' });
+  const read = TWENTY.filter((e) => e.id !== 'e17');
+  assert.deepEqual(check(read).problems, []);
+  assert.equal(check(read).rows, 18);
+  assert.match(check(TWENTY).problems.join('\n'), /hold 18 events .* 19 were read/);
+  writeFileSync(join(dir, 'tiles5', '0_0.json'), `${before.split('\n').slice(0, -3).join('\n').replace(/,$/, '')}\n]}\n`);
+  assert.match(check(read).problems.join('\n'), /tile 0_0: 3 rows/);
+  assert.equal(readTiles(dir, { until: '2026-01-02T00:00:00Z' }), null, 'a square short of its count');
+});
+
+const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+test('tile entries: the exact bytes of every square; a changed, missing, extra or oversized file is named', () => {
+  const dir = tempDir('tiles');
+  const squares = join(dir, 'tiles5');
+  const square = (id) => join(squares, `${id}.json`);
+  assert.deepEqual(chainProblems(dir), [], 'nothing there yet');
+  const options = { untilMs: Date.UTC(2026, 0, 1) };
+  const until = '2026-01-01T00:00:00Z';
+  const tiles = buildTiles({ events: TWENTY, windowStartMs: Date.parse(SINCE) });
+  const index = writeTiles(dir, tiles, options);
+  const pointTo = () => writeFileSync(join(dir, 'index.json'), formatJSON(withTilesPointer({}, dir)));
+  pointTo();
+  assert.deepEqual(chainProblems(dir), []);
+  for (const entry of index.tiles) assert.deepEqual(Object.keys(entry), ['id', 'count', 'bytes', 'sha256']);
+  assert.match(readFileSync(join(squares, 'index.json'), 'utf8'), /\{"id":"-18_0","count":1,"bytes":\d+,"sha256":"[0-9a-f]{64}"\}/);
+
+  // Another content of the same size, seen by the hash alone: no increment builds on it.
+  const original = readFileSync(square('0_0'), 'utf8');
+  writeFileSync(square('0_0'), original.replace('near e02', 'near e0X'));
+  assert.deepEqual(chainProblems(dir), ['tile 0_0: another sha256 than its entry']);
+  assert.equal(readTiles(dir, { until }), null, 'a square with other bytes than its entry');
+  assert.match(tilesCheck({ statsDir: dir, events: TWENTY, fromMs: Date.parse(SINCE), until }).problems.join('\n'), /^tile 0_0: another sha256/);
+  writeFileSync(square('0_0'), `${original}\n`);
+  assert.deepEqual(chainProblems(dir), [`tile 0_0: ${original.length + 1} bytes, its entry says ${original.length}`]);
+  assert.throws(() => checkChain(dir), /do not hold, nothing committed or pushed:\n {2}- tile 0_0: /);
+  writeFileSync(square('0_0'), original);
+  assert.deepEqual(readTiles(dir, { until }), tiles);
+
+  writeFileSync(square('3_3'), 'abc');
+  assert.deepEqual(chainProblems(dir), ['tiles5/3_3.json: the index does not list it']);
+  const abc = { bytes: 3, sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' };
+  assert.deepEqual(tileFileEntry(squares, '3_3'), abc);
+  assert.deepEqual(withTileEntries({ total: 9, tiles: [{ id: '3_3', count: 9, bytes: 1 }] }, squares), { total: 9, tiles: [{ id: '3_3', count: 9, ...abc }] });
+  rmSync(square('3_3'));
+  rmSync(square('0_0'));
+  assert.deepEqual(chainProblems(dir), ['tile 0_0: listed, but there is no file']);
+  assert.throws(() => rewriteTileEntries(dir), /ENOENT/);
+  writeFileSync(square('0_0'), original);
+
+  // An index from before the hashes is no base for an increment.
+  const published = readFileSync(join(squares, 'index.json'), 'utf8');
+  writeFileSync(join(squares, 'index.json'), published.replace(/,"sha256":"[0-9a-f]+"/g, ''));
+  assert.equal(readTiles(dir, { until }), null, 'no sha256');
+  assert.equal(chainProblems(dir).length, 1 + index.tiles.length);
+  writeFileSync(join(squares, 'index.json'), published);
+  assert.deepEqual(chainProblems(dir), []);
+
+  // What the app would refuse for its size, although every entry is right.
+  writeFileSync(square('0_0'), ' '.repeat(TILE_MAX_BYTES));
+  rewriteTileEntries(dir);
+  pointTo();
+  assert.deepEqual(chainProblems(dir), [], 'the limit itself passes');
+  writeFileSync(square('0_0'), ' '.repeat(TILE_MAX_BYTES + 1));
+  rewriteTileEntries(dir);
+  const padded = readFileSync(join(squares, 'index.json'), 'utf8');
+  writeFileSync(join(squares, 'index.json'), padded + ' '.repeat(TILES_INDEX_MAX_BYTES + 1 - padded.length));
+  pointTo();
+  assert.deepEqual(chainProblems(dir), [
+    `tiles5/index.json: ${TILES_INDEX_MAX_BYTES + 1} bytes, the app takes at most ${TILES_INDEX_MAX_BYTES}`,
+    `tile 0_0: ${TILE_MAX_BYTES + 1} bytes, the app takes at most ${TILE_MAX_BYTES}`,
+  ]);
+});
+
+test('tiles pointer: the exact bytes of tiles5/index.json as the last key of stats/index.json; none without tiles', () => {
+  const dir = tempDir('tiles');
+  const index = { schemaVersion: 1, tiles5: { sha256: 'stale', bytes: 1 }, filePath: 'adm0/{ISO3}.json', files: {} };
+  const write = (value) => writeFileSync(join(dir, 'index.json'), formatJSON(value));
+  assert.equal(tilesPointer(dir), null);
+  assert.equal(rewriteTileEntries(dir), null);
+  assert.deepEqual(Object.keys(withTilesPointer(index, dir)), ['schemaVersion', 'filePath', 'files'], 'a stale key is removed');
+  write(index);
+  assert.deepEqual(chainProblems(dir), ['stats/index.json names tiles5/index.json, but there is none']);
+
+  writeTiles(dir, buildTiles({ events: TWENTY, windowStartMs: Date.parse(SINCE) }), { untilMs: Date.UTC(2026, 0, 1) });
+  const bytes = readFileSync(join(dir, 'tiles5', 'index.json'));
+  const pointed = withTilesPointer(index, dir);
+  assert.deepEqual(Object.keys(pointed), ['schemaVersion', 'filePath', 'files', 'tiles5']);
+  assert.deepEqual(Object.entries(pointed.tiles5), [['sha256', sha256Of(bytes)], ['bytes', bytes.length]]);
+  write(pointed);
+  assert.deepEqual(chainProblems(dir), []);
+  write({ ...pointed, tiles5: { ...pointed.tiles5, sha256: sha256Of('') } });
+  assert.deepEqual(chainProblems(dir), ['tiles5/index.json: another sha256 than its entry']);
+  write({ ...pointed, tiles5: { ...pointed.tiles5, bytes: 1 } });
+  assert.deepEqual(chainProblems(dir), [`tiles5/index.json: ${bytes.length} bytes, its entry says 1`]);
+  write({ schemaVersion: 1, files: {} });
+  assert.deepEqual(chainProblems(dir), ['stats/index.json does not name tiles5/index.json']);
+});
+
+test('--files-only with tiles: a changed square reaches both indexes; a second run changes nothing; no tiles, no key', { skip: !existsSync(STATS_INDEX) }, () => {
+  const out = tempDir('stats-copy');
+  cpSync(STATS_DIR, out, { recursive: true });
+  rmSync(join(out, 'tiles5'), { recursive: true, force: true });
+  writeTiles(out, buildTiles({ events: TWENTY, windowStartMs: Date.parse(SINCE) }), { untilMs: Date.UTC(2026, 0, 1) });
+  const run = () => {
+    const r = spawnSync(process.execPath, [buildScript, '--files-only'], { env: { ...process.env, STATS_OUT_DIR: out }, encoding: 'utf8', timeout: 60_000 });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(chainProblems(out), []);
+    assert.deepEqual(fileEntryProblems(out), []);
+    return JSON.parse(readFileSync(join(out, 'index.json'), 'utf8'));
+  };
+  const first = run();
+  assert.equal(Object.keys(first).at(-1), 'tiles5');
+  const before = readTilesIndex(out);
+
+  const file = join(out, 'tiles5', '7_28.json');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('near e14', 'off the east coast'));
+  const second = run();
+  assert.notDeepEqual(second.tiles5, first.tiles5);
+  assert.deepEqual({ ...second, tiles5: null }, { ...first, tiles5: null }, 'nothing else changed');
+  const changed = readTilesIndex(out).tiles.filter((t, i) => t.sha256 !== before.tiles[i].sha256);
+  assert.deepEqual(changed, [{ id: '7_28', count: 3, bytes: statSync(file).size, sha256: sha256Of(readFileSync(file)) }]);
+  const settled = snapshotDir(out);
+  run();
+  assert.deepEqual(snapshotDir(out), settled);
+
+  rmSync(join(out, 'tiles5'), { recursive: true });
+  const { tiles5, ...rest } = second;
+  assert.deepEqual(Object.entries(run()), Object.entries(rest), 'the stale key is gone');
+});
+
+// A catalogue ComCat could answer with: something in every page the empty-page rule holds to account.
+function comcatCatalogue() {
+  const spots = [[35.7, 139.7], [38.3, 142.4], [-3.03, 99.2], [41, 29], [-17.7, 168.3], [0, -179.9], [36.5, 70.9]];
+  const list = [['old', '1600-05-01T00:00:00.000Z'], ['extra', '2025-03-01T00:00:00.000Z']];
+  for (let year = 1900; year < 1936; year++) list.push([`y${year}`, `${year}-06-01T00:00:00.000Z`]);
+  for (let year = 1936; year <= 2026; year++) list.push([`a${year}`, `${year}-02-01T00:00:00.500Z`], [`b${year}`, `${year}-08-01T00:00:00.000Z`]);
+  return list.map(([id, time], i) => ({ id, time, lat: spots[i % spots.length][0], lon: spots[i % spots.length][1], mag: 4.6 + (i % 30) / 10 }));
+}
+
+/** Runs a script with ComCat answered from `list` (filtered by the query's window, both ends inclusive, not by its box). */
+function spawnOnCatalogue(list, out, script, args, cache = tempDir('cache')) {
+  const dir = tempDir('stub');
+  writeFileSync(join(dir, 'catalogue.json'), JSON.stringify(list));
+  const stub = join(dir, 'stub.mjs');
+  writeFileSync(stub, `
+    import { readFileSync } from 'node:fs';
+    import { setRequestIntervalForTests } from ${JSON.stringify(new URL('./comcat.mjs', import.meta.url).href)};
+    setRequestIntervalForTests(0);
+    const list = JSON.parse(readFileSync(${JSON.stringify(join(dir, 'catalogue.json'))}, 'utf8'));
+    globalThis.fetch = async (url) => {
+      const u = new URL(String(url));
+      const [from, to] = [Date.parse(u.searchParams.get('starttime')), Date.parse(u.searchParams.get('endtime'))];
+      const hit = list.filter((e) => Date.parse(e.time) >= from && Date.parse(e.time) <= to);
+      if (u.pathname.endsWith('/count')) return new Response(JSON.stringify({ count: hit.length }), { status: 200 });
+      const rows = hit.map((e) => [e.time, e.lat, e.lon, 10, e.mag, 'mb', '', '', '', '', 'us', e.id, e.time, '"somewhere, far"', 'earthquake'].join(','));
+      return new Response([${JSON.stringify(CSV_HEADER)}, ...rows].join('\\n') + '\\n', { status: 200 });
+    };
+  `);
+  return spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, script, ...args], {
+    env: { ...process.env, STATS_OUT_DIR: out, COMCAT_CACHE_DIR: cache }, encoding: 'utf8', timeout: 120_000,
+  });
+}
+
+/** A build that succeeds: every index it leaves names the bytes of the files. */
+function runBuildOnCatalogue(list, out, until, cache) {
+  const r = spawnOnCatalogue(list, out, buildScript, [`--until=${until}`], cache);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.deepEqual(fileEntryProblems(out), []);
+  assert.deepEqual(chainProblems(out), []);
+  assert.equal(Object.keys(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8'))).at(-1), 'tiles5');
+  return r.stdout;
+}
+const tilesSnapshot = (out) => snapshotDir(join(out, 'tiles5'));
+
+test('build: writes the tiles, keeps them up by increments, and runs in full when the published files have none', () => {
+  const list = comcatCatalogue();
+  const out = tempDir('stats-tiles');
+  runBuildOnCatalogue(list, out, '2026-03-01');
+  const first = readTilesIndex(out);
+  assert.equal(first.until, '2026-03-01T00:00:00Z');
+  assert.equal(first.total, list.filter((e) => e.time >= '1936' && e.time < '2026-03-01').length);
+
+  // ComCat since: one event of the window deleted, one moved to another square, new ones.
+  const later = list.filter((e) => e.id !== 'extra').map((e) => (e.id === 'a2025' ? { ...e, lat: -41.2, lon: 174.8 } : e));
+  const log = runBuildOnCatalogue(later, out, '2026-12-01');
+  assert.match(log, /▶ incremental: 2025-01-01T00:00:00Z/);
+  const fresh = tempDir('stats-tiles-full');
+  runBuildOnCatalogue(later, fresh, '2026-12-01');
+  assert.deepEqual(tilesSnapshot(out), tilesSnapshot(fresh));
+  assert.deepEqual(
+    tilesCheck({ statsDir: out, events: eventsFromCSV([CSV_HEADER, ...later.map((e) => csvRow(e.id, e.time))].join('\n')), fromMs: Date.parse(SINCE), until: '2026-12-01T00:00:00Z' }).problems,
+    [],
+  );
+
+  // Right after a build, --files-only writes the same bytes.
+  const built = snapshotDir(out);
+  const again = spawnOnCatalogue(later, out, buildScript, ['--files-only']);
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.deepEqual(snapshotDir(out), built);
+
+  // A run whose tiles fail their check (a dozen events the histograms count and the tiles do not) writes nothing.
+  const low = Array.from({ length: 12 }, (_, i) => ({ id: `low${i}`, time: '2026-03-01T00:00:00.000Z', lat: 0, lon: 0, mag: 4.4 }));
+  const refused = spawnOnCatalogue([...later, ...low], out, buildScript, ['--until=2026-12-01']);
+  assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+  assert.match(refused.stderr, /nothing written:\n {2}- the tiles hold \d+ events, the histograms since 1936 count \d+/);
+  assert.deepEqual(snapshotDir(out), built);
+
+  // The state of the repository on the first run with tiles: country files, no tiles, no word of them in the index.
+  rmSync(join(out, 'tiles5'), { recursive: true });
+  assert.equal(spawnOnCatalogue(later, out, buildScript, ['--files-only']).status, 0);
+  assert.equal(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')).tiles5, undefined);
+  const rebuilt = runBuildOnCatalogue(later, out, '2026-12-01');
+  assert.match(rebuilt, /▶ full \(no stats\/tiles5 of the previous run\)/);
+  assert.deepEqual(tilesSnapshot(out), tilesSnapshot(fresh));
+});
+
+test('build: a run that stops while it writes the squares leaves both indexes, and the next run is a full one', () => {
+  const list = comcatCatalogue();
+  const out = tempDir('stats-tiles');
+  runBuildOnCatalogue(list, out, '2026-03-01');
+  const indexes = () => ['index.json', join('tiles5', 'index.json')].map((f) => readFileSync(join(out, f), 'utf8'));
+  const before = indexes();
+  const squares = readTilesIndex(out).tiles.map((t) => t.id);
+  const first = readFileSync(join(out, 'tiles5', `${squares[0]}.json`), 'utf8');
+  const blocked = join(out, 'tiles5', `${squares.at(-1)}.json.tmp`);
+  mkdirSync(blocked); // the write of the last square fails
+  const [lat, lon] = JSON.parse(first).rows[0].slice(1, 3);
+  const later = [...list, { id: 'new', time: '2026-03-05T00:00:00.000Z', lat, lon, mag: 5 }];
+  const stopped = spawnOnCatalogue(later, out, buildScript, ['--until=2026-04-01']);
+  assert.equal(stopped.status, 1, stopped.stdout + stopped.stderr);
+  assert.match(stopped.stderr, /EISDIR/);
+  assert.notEqual(readFileSync(join(out, 'tiles5', `${squares[0]}.json`), 'utf8'), first, 'the first square was written');
+  assert.deepEqual(indexes(), before, 'neither index was');
+  assert.ok(chainProblems(out).some((p) => p.startsWith(`tile ${squares[0]}: `)), 'the tests would refuse the half-written state');
+
+  rmSync(blocked, { recursive: true });
+  assert.match(runBuildOnCatalogue(later, out, '2026-04-01'), /▶ full \(no stats\/tiles5 of the previous run\)/);
+  const fresh = tempDir('stats-tiles-full');
+  runBuildOnCatalogue(later, fresh, '2026-04-01');
+  assert.deepEqual(tilesSnapshot(out), tilesSnapshot(fresh));
+});
+
+test('verify: a square with other bytes than its entry stops the run, also with --accept-drop', () => {
+  const list = comcatCatalogue();
+  const out = tempDir('stats-tiles');
+  const cache = tempDir('cache');
+  runBuildOnCatalogue(list, out, '2026-03-01', cache);
+  const verifyScript = fileURLToPath(new URL('./verify-stats.mjs', import.meta.url));
+  const verify = () => spawnOnCatalogue(list, out, verifyScript, ['--window', '--accept-drop'], cache);
+  const ok = verify();
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /The hashes hold from stats\/index\.json to every area tile\./);
+
+  const file = join(out, 'tiles5', `${readTilesIndex(out).tiles[0].id}.json`);
+  writeFileSync(file, readFileSync(file, 'utf8').replace('somewhere', 'elsewhere'));
+  const bad = verify();
+  assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+  assert.match(bad.stdout, /⚠ accepted \(--accept-drop\): tile \S+: another sha256 than the index says/);
+  assert.match(bad.stderr, /the hashes of the area tiles do not hold, nothing committed or pushed:\n {2}- tile \S+: another sha256/);
+});
+
+test('the size of the repository: tracked and new files count, ignored and removed ones do not; the limit is the last size that passes', () => {
+  const root = mkdtempSync(join(tmpdir(), 'repository-size-'));
+  const git = (...args) => assert.equal(spawnSync('git', args, { cwd: root }).status, 0, args.join(' '));
+  git('init', '-q');
+  for (const [name, size] of [['.gitignore', 0], ['tracked', 100], ['removed', 1000], ['Zürich "1"', 20]]) writeFileSync(join(root, name), 'x'.repeat(size));
+  writeFileSync(join(root, '.gitignore'), 'ignored\n'); // 8 bytes
+  git('add', '.');
+  rmSync(join(root, 'removed'));
+  writeFileSync(join(root, 'new'), 'xxx');
+  writeFileSync(join(root, 'ignored'), 'x'.repeat(5000));
+  assert.equal(repositoryBytes(root), 8 + 100 + 20 + 3);
+  rmSync(root, { recursive: true });
+
+  assert.equal(repositorySizeProblem(REPOSITORY_MAX_BYTES), null);
+  assert.match(repositorySizeProblem(REPOSITORY_MAX_BYTES + 1), /jsDelivr does not serve a package over 150 MB/);
+});
+
+test('this repository is small enough for jsDelivr', () => {
+  assert.equal(repositorySizeProblem(repositoryBytes()), null);
+});
+
+// The published tiles (skipped until a build has run).
+test('published tiles: index, sizes, rows and totals', { skip: !existsSync(join(STATS_DIR, 'tiles5', 'index.json')) }, () => {
+  const index = readTilesIndex(STATS_DIR);
+  assert.equal(index.schemaVersion, TILES_SCHEMA_VERSION);
+  assert.deepEqual([index.since, index.minMagnitude, index.eventType, index.tileDegrees], [TILES_SINCE, MIN_MAGNITUDE, EVENT_TYPE, TILE_DEGREES]);
+  assert.equal(index.until, JSON.parse(readFileSync(STATS_INDEX, 'utf8')).until);
+  const tiles = readTiles(STATS_DIR, { until: index.until });
+  assert.ok(tiles, 'every listed file is there with its bytes and its count');
+  for (const { id, bytes, sha256 } of index.tiles) {
+    const content = readFileSync(join(STATS_DIR, 'tiles5', `${id}.json`));
+    assert.deepEqual([content.length, sha256Of(content)], [bytes, sha256], id);
+  }
+  assert.equal(readdirSync(join(STATS_DIR, 'tiles5')).length, index.tiles.length + 1);
+  assert.equal(rowCount(tiles), index.total);
+  assert.deepEqual(rowProblems(tiles, { untilMs: Date.parse(index.until) }), []);
+});
+
+// The counts within 300 km of five places, measured on the cached ComCat pages at the 2026-10-17 cut-off: total, M 7+,
+// M 5 to 6.9, M 4.5 to 4.9. Read through the tiles, as the app reads them. It needs the pages of a full build, which are
+// not in git, so it skips without them; the tolerance is for ComCat's later revisions of the catalogue, and for a row's
+// one decimal: an M6.95 to 6.99 is a 7.0 here, as ComCat shows it (one or two of a place's events). It skips in CI too:
+// it holds the catalogue to a past day, and ComCat's revisions must not stop a monthly refresh.
+const PLACES = [
+  ['Mentawai', -3.03, 99.2, [1721, 8, 616, 1097]],
+  ['Tokyo', 35.68, 139.69, [6153, 16, 1703, 4434]],
+  ['off Tohoku', 38.3, 142.4, [7941, 42, 2312, 5587]],
+  ['Istanbul', 41, 29, [369, 6, 179, 184]],
+  ['Berlin', 52.5, 13.4, [82, 0, 9, 73]],
+];
+
+test('five places: the counts within 300 km by magnitude are reproduced from the cached pages', { skip: !!process.env.CI }, (t) => {
+  const events = cachedEvents(TILES_SINCE, '2026-10-17T00:00:00Z');
+  if (!events) return t.skip('the ComCat pages are not cached (npm run stats -- --full)');
+  const tiles = buildTiles({ events, windowStartMs: Date.parse(SINCE) });
+  for (const [name, lat, lon, expected] of PLACES) {
+    const rows = rowsWithin(tiles, lat, lon, 300);
+    const counts = [
+      rows.length,
+      rows.filter((r) => r[3] >= 7).length,
+      rows.filter((r) => r[3] >= 5 && r[3] < 7).length,
+      rows.filter((r) => r[3] < 5).length,
+    ];
+    t.diagnostic(`${name}: ${counts.join(', ')}`);
+    counts.forEach((n, i) => {
+      const allowed = Math.max(3, Math.round(expected[i] * 0.02));
+      assert.ok(Math.abs(n - expected[i]) <= allowed, `${name} [${i}]: ${n}, expected ${expected[i]} ± ${allowed}`);
+    });
   }
 });

@@ -1,28 +1,32 @@
 #!/usr/bin/env node
 // Builds stats/adm0/<ISO3>.json + stats/index.json: per country, the USGS ComCat earthquakes M >= 4.5 since 1500, the
 // century before ComCat's earliest (count, yearly histogram, the largest and the most recent events). See README "Area
-// history statistics".
+// history statistics". From the same download it builds the area tiles, stats/tiles5/ (every event since 1936 by
+// 5-degree square, tiles5.mjs; README "Area tiles").
 //
 //   node pipeline/stats/build-stats.mjs            incremental: from 1 January of the year of (last cutoff - 365 days)
 //   node pipeline/stats/build-stats.mjs --full     everything since 1500 (cached pages before the revision window reused)
 //   --until=YYYY-MM-DD   the cutoff (exclusive, 00:00 UTC; default today) — the same cutoff gives the same files
 //   --accept-drop        publish even when the window count or the comparison with the previous files fails (after
 //                        reviewing a genuine large ComCat revision in the log); an empty page still fails
-//   --files-only         no download: writes index.json again with the sha256 and size of every country file as it is
+//   --files-only         no download: writes tiles5/index.json and index.json again with the sha256 and size of every
+//                        square, of tiles5/index.json and of every country file as they are
 //
 // A run falls back to --full by itself when there is no previous index, or it was built with another schema,
-// assignment rule or region set. It fails (exit 1, nothing written) on an empty page, a window short of ComCat's own
-// count (per era), an earthquake ComCat lists before the window start, or counts that drop implausibly against the
-// previous files (plausibility.mjs, thresholds in config.mjs; a window opened earlier is compared over the previous
-// window's years). The country files are written first and index.json last, with the sha256 and size of each of them as
-// read back from the disk (withFileEntries): an index never names bytes that were not written.
+// assignment rule or region set, or when the previous tiles are missing or of another run. It fails (exit 1, nothing
+// written) on an empty page, a window short of ComCat's own count (per era), an earthquake ComCat lists before the
+// window start, counts that drop implausibly against the previous files (plausibility.mjs, thresholds in config.mjs; a
+// window opened earlier is compared over the previous window's years), or tiles that fail their checks (tiles5.mjs).
+// The order of writing: the country files; the squares, then tiles5/index.json with the sha256 and size of each square;
+// index.json last, with those of each country file (withFileEntries) and of tiles5/index.json (withTilesPointer). Every
+// entry is read back from the disk, so at none of the three levels does an index name bytes that were not written.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { INDEX_DIR, REGIONS_DB_JSON } from '../../config.mjs';
 import {
   SCHEMA_VERSION, EARLIEST_QUERY_START, MIN_MAGNITUDE, EVENT_TYPE, SOURCE, STATS_DIR, STATS_ADM0_DIR, STATS_INDEX,
-  REVISION_WINDOW_DAYS, OFFSHORE_MAX_DEGREES, OFFSHORE_CANDIDATES, TOP_LARGEST, TOP_RECENT,
+  REVISION_WINDOW_DAYS, OFFSHORE_MAX_DEGREES, OFFSHORE_CANDIDATES, TOP_LARGEST, TOP_RECENT, TILES_SINCE,
 } from './config.mjs';
 import { fetchRange, comcatCount, baseParams, eraSegments, pageMustHaveRows, stats as httpStats } from './comcat.mjs';
 import { loadRegions } from './assign.mjs';
@@ -32,6 +36,10 @@ import {
 import {
   aggregate, countryDocument, formatJSON, isoSeconds, SINCE_MS, yearOf, yearStart,
 } from './aggregate.mjs';
+import {
+  buildTiles, readTiles, readTilesIndex, rewriteTileEntries, rowCount, rowProblems, tileCountProblems, tilesPointer,
+  writeTiles,
+} from './tiles5.mjs';
 
 const DAY = 86_400_000;
 
@@ -91,9 +99,21 @@ export function withFileEntries({ filePath, files, ...index }, adm0Dir) {
   return { ...index, filePath: 'adm0/{ISO3}.json', files: Object.fromEntries(Object.keys(index.countries).map(entry)) };
 }
 
-/** --files-only: the published index with the entries of the country files as they are, everything else unchanged. */
+/**
+ * `index` with `tiles5`, the { sha256, bytes } of `<statsDir>/tiles5/index.json`, as its last key; without the key when
+ * there are no tiles. Call it after the tiles are written.
+ */
+export const withTilesPointer = ({ tiles5, ...index }, statsDir) => {
+  const pointer = tilesPointer(statsDir);
+  return pointer ? { ...index, tiles5: pointer } : index;
+};
+
+/** --files-only: both published indexes with the entries of the files as they are, everything else unchanged. */
 export function rewriteFileEntries({ log = console.log } = {}) {
-  const index = withFileEntries(JSON.parse(readFileSync(STATS_INDEX, 'utf8')), STATS_ADM0_DIR);
+  const tiles = rewriteTileEntries(STATS_DIR);
+  if (tiles) log(`▶ wrote stats/tiles5/index.json: ${tiles.tiles.length} tile entries`);
+  const published = JSON.parse(readFileSync(STATS_INDEX, 'utf8'));
+  const index = withTilesPointer(withFileEntries(published, STATS_ADM0_DIR), STATS_DIR);
   writeAtomic(STATS_INDEX, `${formatJSON(index)}\n`);
   log(`▶ wrote stats/index.json: ${Object.keys(index.files).length} file entries`);
   return index;
@@ -120,6 +140,7 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
   const previousIndex = existsSync(STATS_INDEX) ? JSON.parse(readFileSync(STATS_INDEX, 'utf8')) : null;
   let mode = full ? 'full' : 'incremental';
   let reason = full ? '--full' : '';
+  let previousTiles = null;
   if (!full) {
     if (!previousIndex) { mode = 'full'; reason = 'no previous stats/index.json'; }
     else if (previousIndex.schemaVersion !== SCHEMA_VERSION) { mode = 'full'; reason = `schema ${previousIndex.schemaVersion} → ${SCHEMA_VERSION}`; }
@@ -128,6 +149,11 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
       mode = 'full'; reason = 'window start, filter or list sizes changed';
     } else if (!sameAssignment(previousIndex.assignment, fingerprint)) { mode = 'full'; reason = 'assignment rule or regions changed'; }
     else if (Date.parse(previousIndex.until) > untilMs) { mode = 'full'; reason = 'cutoff earlier than the previous one'; }
+    // The tiles need every row since 1936, which an increment takes from the files of the previous run.
+    else {
+      previousTiles = readTiles(STATS_DIR, { until: previousIndex.until });
+      if (!previousTiles) { mode = 'full'; reason = 'no stats/tiles5 of the previous run'; }
+    }
   }
 
   const revisionStartMs = (cutoffMs) => Math.max(SINCE_MS, yearStart(yearOf(cutoffMs - REVISION_WINDOW_DAYS * DAY)));
@@ -217,6 +243,18 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
     comparable,
     sameAssignment: comparable && !!sameAssignment(previousIndex.assignment, fingerprint),
   });
+  const tiles = buildTiles({ events, previous: mode === 'incremental' ? previousTiles : null, windowStartMs });
+  const publishedTiles = readTilesIndex(STATS_DIR);
+  problems.push(
+    ...rowProblems(tiles, { untilMs }),
+    ...tileCountProblems({
+      total: rowCount(tiles),
+      histogramTotal: countsFrom({
+        countries: Object.fromEntries(aggregates.map(({ c, agg }) => [c.id, agg.histogram])), unassigned: unassignedAgg.histogram,
+      }, yearOf(Date.parse(TILES_SINCE))).total,
+      previousTotal: publishedTiles && Date.parse(publishedTiles.until) <= untilMs ? publishedTiles.total : null,
+    }),
+  );
   judge(problems, { acceptDrop, log });
   if (published && comparable) {
     const over = fromYear > yearOf(SINCE_MS) ? ` over the years from ${fromYear} (the previous window; the earlier years are new)` : '';
@@ -226,8 +264,9 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
   for (const { c, file, agg } of aggregates) {
     writeAtomic(file, `${formatJSON(countryDocument({ id: c.id, name: c.name, agg, sinceMs: SINCE_MS, untilMs }))}\n`);
   }
+  const written = writeTiles(STATS_DIR, tiles, { untilMs });
   // Last, over the files just written.
-  const index = withFileEntries({
+  const index = withTilesPointer(withFileEntries({
     schemaVersion: SCHEMA_VERSION,
     generatedAt: isoSeconds(Math.floor(Date.now() / 1000) * 1000),
     since: isoSeconds(SINCE_MS),
@@ -243,9 +282,12 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
     assigned,
     unassigned: { total: unassignedAgg.total, histogram: unassignedAgg.histogram },
     countries: totals,
-  }, STATS_ADM0_DIR);
+  }, STATS_ADM0_DIR), STATS_DIR);
   writeAtomic(STATS_INDEX, `${formatJSON(index)}\n`);
   log(`▶ wrote ${regions.countries.length} country files + stats/index.json: total ${index.total}, assigned ${assigned}`);
+  log(`▶ wrote ${written.tiles.length} tiles + stats/tiles5/index.json: ${written.total} events since ${written.firstYear}, `
+    + `${written.tiles.reduce((a, f) => a + f.bytes, 0)} bytes, the largest ${Math.max(0, ...written.tiles.map((f) => f.count))} events `
+    + `(${Math.max(0, ...written.tiles.map((f) => f.bytes))} bytes)`);
   return index;
 }
 
