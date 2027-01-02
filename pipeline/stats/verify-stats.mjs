@@ -21,7 +21,9 @@
 // every tile must pass. --accept-drop turns those into warnings, as for the build.
 //   node pipeline/stats/verify-stats.mjs --window [--accept-drop] [ISO3 ...]
 //
-// Both end with the size of the repository's files (REPOSITORY_MAX_BYTES), which --accept-drop does not pass.
+// Both end with two checks --accept-drop does not pass: the hashes and sizes from stats/index.json over
+// stats/tiles5/index.json to every square (tiles5.mjs chainProblems), and the size of the repository's files
+// (REPOSITORY_MAX_BYTES).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +36,7 @@ import { loadRegions } from './assign.mjs';
 import { windowCountProblem } from './plausibility.mjs';
 import { yearOf } from './aggregate.mjs';
 import { judge } from './build-stats.mjs';
-import { inTiles, readTilesIndex, rowProblems } from './tiles5.mjs';
+import { chainProblems, inTiles, readTilesIndex, rowProblems, tileFileEntry } from './tiles5.mjs';
 
 // Japan, Indonesia, Chile, Turkey, Italy, Iceland; Afghanistan (landlocked); Vanuatu (island state).
 const DEFAULT_SAMPLE = ['JPN', 'IDN', 'CHL', 'TUR', 'ITA', 'ISL', 'AFG', 'VUT'];
@@ -97,10 +99,12 @@ export function tilesCheck({ statsDir, events, fromMs, until }) {
     const file = join(dir, `${entry.id}.json`);
     if (!existsSync(file)) { problems.push(`tile ${entry.id}: listed, but there is no file`); continue; }
     const { rows } = JSON.parse(readFileSync(file, 'utf8'));
-    const size = statSync(file).size;
+    const { bytes: size, sha256 } = tileFileEntry(dir, entry.id);
     bytes += size;
     if (rows.length !== entry.count || size !== entry.bytes) {
       problems.push(`tile ${entry.id}: ${rows.length} rows in ${size} bytes, the index says ${entry.count} in ${entry.bytes}`);
+    } else if (sha256 !== entry.sha256) {
+      problems.push(`tile ${entry.id}: another sha256 than the index says`);
     }
     tiles.set(entry.id, rows);
   }
@@ -138,6 +142,16 @@ function checkRepositorySize() {
   console.log(`\nThe repository's files: ${bytes} bytes of at most ${REPOSITORY_MAX_BYTES}.`);
   const problem = repositorySizeProblem(bytes);
   if (problem) throw new Error(problem);
+}
+
+/** An index that names other bytes than a mirror would serve makes the app refuse the files: never published. */
+export function checkChain(statsDir = STATS_DIR) {
+  const problems = chainProblems(statsDir);
+  if (problems.length) {
+    const more = problems.length > 10 ? `\n  … ${problems.length - 10} more` : '';
+    throw new Error(`the hashes of the area tiles do not hold, ${VERIFY_OUTCOME}:\n  - ${problems.slice(0, 10).join('\n  - ')}${more}`);
+  }
+  console.log('\nThe hashes hold from stats/index.json to every area tile.');
 }
 
 const tilesLine = (t) => `Area tiles: ${t.files} files, ${t.bytes} bytes; ${t.rows} events in the checked window.`;
@@ -237,7 +251,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const run = unknown.length
     ? Promise.reject(new Error(`unknown argument ${unknown[0]}`))
     : window ? verifyWindow({ sample: ids.length ? ids : WINDOW_SAMPLE, acceptDrop }) : verifyAll(ids.length ? ids : DEFAULT_SAMPLE);
-  run.then(checkRepositorySize).catch((err) => {
+  run.then(() => { checkChain(); checkRepositorySize(); }).catch((err) => {
     console.error(err);
     process.exit(1);
   });

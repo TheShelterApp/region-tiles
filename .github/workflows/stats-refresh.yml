@@ -9,10 +9,12 @@
 # A wrong ComCat answer fails the build before any file is written (XR-1, round 16; README "Refresh"): an empty page, a
 # window short of ComCat's own /count (per era), an earthquake ComCat lists before 1500 (move SINCE back), or counts
 # that drop against the published files. Nothing is pushed then; run it again later, or with `accept_drop` after
-# reviewing a genuine large revision in the log. The build writes stats/index.json last, with the sha256 and size of every
-# country file, and the tests compare them with the files. Before the push a bounded verification (verify-stats.mjs --window:
-# 3 sample countries, 3 ComCat requests) checks the built files against ComCat's /count in each sample box and a
-# recount of the window. `dry_run` builds, tests and verifies without committing or pushing.
+# reviewing a genuine large revision in the log. The build writes the country files, the area tiles (stats/tiles5/: the
+# squares, then their index with the sha256 and size of each) and stats/index.json last, with the sha256 and size of every
+# country file and of stats/tiles5/index.json; the tests compare them with the files. They all go into one commit.
+# Before the push a bounded verification (verify-stats.mjs --window: 3 sample countries, 3 ComCat requests) checks the
+# built files against ComCat's /count in each sample box and a recount of the window, and the same hashes again.
+# `dry_run` builds, tests and verifies without committing or pushing.
 name: Area history statistics
 
 on:

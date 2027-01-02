@@ -217,7 +217,7 @@ lists on the Previous earthquakes screen behind it.
 ```
 stats/
   index.json            # schema, window, source, assignment rule, totals, {ISO3: count} for every country, and the
-                        # sha256 and size of every country file
+                        # sha256 and size of every country file and of tiles5/index.json
   adm0/<ISO3>.json      # one country (every ADM0 id of index/adm0.json, zero counts included)
   tiles5/               # every event since 1936 by 5-degree square (below, "Area tiles")
 ```
@@ -259,16 +259,19 @@ instant 9 or 10 days apart). Every country file is under 8 KB (the largest, the 
 ```json
 {
   "filePath": "adm0/{ISO3}.json",
-  "files": { "ABW": {"sha256":"<64 hex digits>","bytes":3619}, … }
+  "files": { "ABW": {"sha256":"<64 hex digits>","bytes":3619}, … },
+  "tiles5": {"sha256":"<64 hex digits>","bytes":<integer>}
 }
 ```
 
-`files` has one entry for every country of `countries`, and none without a file. Read both files at one commit
+`files` has one entry for every country of `countries`, and none without a file; it holds country codes only. `tiles5`,
+the last key, names the exact bytes of `tiles5/index.json`, which names every square ("Area tiles"); an index without
+the key has no tiles beside it. Read both files at one commit
 (`@<commit>` instead of `@main`): a mirror may serve a branch's files from different months. In older commits
 `files` was the path pattern (a string) that is now `filePath`; such an index has no hashes. `schemaVersion` stays 1, as
-the country files did not change. A build writes the country files first and `index.json` last, over the files as they
-are on the disk; a run that stops in between leaves the older index, which the tests then refuse. After any change to a
-country file outside a build, `npm run stats -- --files-only` writes the entries again.
+the country files did not change. A build writes the country files first, then the area tiles, and `index.json` last,
+over the files as they are on the disk; a run that stops in between leaves the older index, which the tests then refuse.
+After any change to a country file or a square outside a build, `npm run stats -- --files-only` writes the entries again.
 
 **Window** (SHLTR-120) — from the earliest year ComCat has. Its earliest earthquake of M4.5+, and its earliest event of
 any kind, is the M4.9 of 1568-01-01 near Moodus, Connecticut (`ushis15680101000000000`); the window opens at
@@ -310,7 +313,7 @@ npm run stats -- --full       # everything since 1500 (cached pages before the r
 npm run stats -- --until=2026-10-06   # a fixed cutoff: the same cutoff gives the same files
 npm run stats -- --accept-drop        # publish although the plausibility checks fail (below; review the log first)
 # every `npm run stats` also writes the area tiles, stats/tiles5/ (below, "Area tiles")
-npm run stats -- --files-only         # no download: only the sha256 and size entries of index.json, from the files
+npm run stats -- --files-only         # no download: only the sha256 and size entries of both indexes, from the files
 npm run test:stats            # unit tests, the real-polygon assignments, the published files' schema, totals and hashes
 npm run stats:verify          # compare with ComCat /count (below)
 npm run stats:verify -- --window   # the same, bounded to the last build's window and 3 countries (the workflow's check)
@@ -421,15 +424,15 @@ earthquakes. A place whose first event is later than 1936 is titled with its rea
 
 ```
 stats/tiles5/
-  index.json                  # cut-off, first year, filter, and every non-empty square with its count and size
+  index.json                  # cut-off, first year, filter, and every non-empty square with its count, size and sha256
   <latIndex>_<lonIndex>.json  # one square; a square without events has no file
 ```
 
-Served from the same mirrors as the statistics, static files only:
+Served from the same mirrors as the statistics, static files only, and read at a commit:
 
 ```
-https://cdn.jsdelivr.net/gh/TheShelterApp/region-tiles@main/stats/tiles5/index.json
-https://raw.githubusercontent.com/TheShelterApp/region-tiles/main/stats/tiles5/7_28.json
+https://cdn.jsdelivr.net/gh/TheShelterApp/region-tiles@<commit>/stats/tiles5/index.json
+https://raw.githubusercontent.com/TheShelterApp/region-tiles/<commit>/stats/tiles5/7_28.json
 ```
 
 `index.json` (`schemaVersion` 1):
@@ -443,7 +446,8 @@ https://raw.githubusercontent.com/TheShelterApp/region-tiles/main/stats/tiles5/7
   "source": "USGS ANSS Comprehensive Earthquake Catalog (ComCat)", "attribution": "…",
   "files": "{latIndex}_{lonIndex}.json",
   "total": 308457,
-  "tiles": [ {"id": "-17_-9", "count": 1, "bytes": 106}, …, {"id": "0_25", "count": 8381, "bytes": 693627}, … ]
+  "tiles": [ {"id":"-17_-9","count":1,"bytes":106,"sha256":"<64 hex digits>"}, …,
+             {"id":"0_25","count":8381,"bytes":693627,"sha256":"<64 hex digits>"}, … ]
 }
 ```
 
@@ -472,21 +476,30 @@ east of it. **To read a circle**, fetch the listed squares it touches (across th
 reaches a pole), then keep the rows within the radius by great-circle distance (Earth radius 6,371 km).
 [`pipeline/stats/tiles5.mjs`](pipeline/stats/tiles5.mjs) (`tilesForCircle`, `rowsWithin`) is the reference.
 
-A square carries no cut-off date, so one without new events keeps its bytes from month to month. At the CDN edge the
-index and a square can be a few hours apart after a refresh: a reader takes the rows it gets and does not require them
-to match the index's count.
+A square carries no cut-off date, so one without new events keeps its bytes from month to month.
 
-**Size** (2027-01-01 cut-off): 1,395 squares with 308,457 events, 25 MB in all (6.7 MB gzipped file by file); the
-largest square holds 8,381 events in 694 KB (174 KB gzipped); the index is 61 KB (9.5 KB gzipped).
+**Hashes.** `stats/index.json` names the sha256 and the size of `tiles5/index.json` (its key `tiles5`), and
+`tiles5/index.json` those of every square. Read all three at one commit, and take a file only with the size and the
+sha256 its parent names: whoever trusts `stats/index.json` can then take the squares from any mirror. A square the index
+does not list holds no earthquakes. The app refuses a `tiles5/index.json` over 512 KB and a square over 2 MB, and so do
+the tests.
+
+**Size** (2027-01-02 cut-off): 1,395 squares with 308,470 events, 25 MB in all (6.7 MB gzipped file by file); the
+largest square holds 8,381 events in 694 KB (174 KB gzipped); the index is 167 KB (68 KB gzipped: hashes do not
+compress).
 
 **Building and checks.** `npm run stats` writes the tiles from the download it already makes; the monthly workflow
 needs no change. An increment replaces the rows of its window and takes the older rows from the published tiles, which
 gives a full run's files (apart from ComCat's revisions of older events, which arrive each January). A run with no
-tiles yet, with tiles of another cut-off or format, or with a square short of rows is a full one by itself. Before
-anything is written: every row passes the row check (time in [1936, cut-off), coordinates in range, magnitude 4.5 to
-10 with one decimal, an id, the right square, time order); the tiles' total is within 10 events of what the country and
+tiles yet, with tiles of another cut-off or format, or with a square that is not the one the index names is a full one
+by itself. Before anything is written: every row passes the row check (time in [1936, cut-off), coordinates in range,
+magnitude 4.5 to 10 with one decimal, an id, the right square, time order); the tiles' total is within 10 events of what the country and
 open-ocean histograms count since 1936 and has not dropped by more than 1 % against the published tiles
-(`--accept-drop` turns these into warnings too). `npm run stats:verify` checks that the sum of the tile counts equals
+(`--accept-drop` turns these into warnings too). Then the files are written in this order: the country files, the
+squares, `tiles5/index.json`, `stats/index.json`; each index takes the sizes and hashes from the files on the disk, so
+none of them names bytes that were not written. After a change to a square by hand, `npm run stats -- --files-only`
+writes both indexes again. `npm run stats:verify` checks that the sum of the tile counts equals
 the number of events read, that every row passes and that every file matches its index entry; with `--window` (the
-workflow) it compares the window's rows with the window's events. The refresh commits the squares that changed, so the
-repository's history grows by them every month. What the CDN allows is under "Size of the repository" above.
+workflow) it compares the window's rows with the window's events. Both modes, and `npm run test:stats`, fail when a hash
+or a size does not hold on the way from `stats/index.json` to a square, `--accept-drop` or not. The refresh commits the
+squares that changed, so the repository's history grows by them every month. What the CDN allows is under "Size of the repository" above.

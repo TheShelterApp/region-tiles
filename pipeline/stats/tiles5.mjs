@@ -3,9 +3,10 @@
 // only the country's strongest and latest events. build-stats.mjs makes the files, verify-stats.mjs checks them.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import {
   TILES_SCHEMA_VERSION, TILES_SINCE, TILE_DEGREES, TILES_DIR_NAME, MIN_MAGNITUDE, EVENT_TYPE, SOURCE,
-  COUNT_SLACK, TOTAL_DROP_TOLERANCE,
+  TILES_INDEX_MAX_BYTES, TILE_MAX_BYTES, COUNT_SLACK, TOTAL_DROP_TOLERANCE,
 } from './config.mjs';
 import { formatJSON, isoSeconds } from './aggregate.mjs';
 
@@ -162,7 +163,7 @@ const byPosition = (a, b) => {
   return ay - by || ax - bx;
 };
 
-/** The index document. `files`: [{id, count, bytes}]. */
+/** The index document. `files`: [{id, count}], and the size and hash of each once the files are there (withTileEntries). */
 export const tilesIndex = (files, { untilMs }) => ({
   schemaVersion: TILES_SCHEMA_VERSION,
   since: TILES_SINCE,
@@ -184,24 +185,39 @@ function writeAtomic(file, text) {
   renameSync(`${file}.tmp`, file);
 }
 
-/** Writes every square and the index into `<statsDir>/tiles5`, removes squares that hold nothing now. */
+const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+/** The size and the hash of a square's file as it is on the disk, as its entry in the index gives them. */
+export function tileFileEntry(dir, id) {
+  const bytes = readFileSync(join(dir, `${id}.json`));
+  return { bytes: bytes.length, sha256: sha256Of(bytes) };
+}
+
+/** `index` with `bytes` and `sha256` of every listed square from its file in `dir`. A square without a file is an error. */
+export const withTileEntries = (index, dir) => ({
+  ...index, tiles: index.tiles.map(({ id, count }) => ({ id, count, ...tileFileEntry(dir, id) })),
+});
+
+const writeTilesIndex = (dir, index) => writeAtomic(join(dir, 'index.json'), `${formatJSON(index)}\n`);
+
+/**
+ * Writes every square into `<statsDir>/tiles5`, removes the squares that hold nothing now, and writes the index last,
+ * over the files as they are on the disk.
+ */
 export function writeTiles(statsDir, tiles, { untilMs }) {
   const dir = join(statsDir, TILES_DIR_NAME);
   mkdirSync(dir, { recursive: true });
-  const files = [...tiles.keys()].sort(byPosition).map((id) => {
-    const text = tileText(id, tiles.get(id));
-    writeAtomic(join(dir, `${id}.json`), text);
-    return { id, count: tiles.get(id).length, bytes: Buffer.byteLength(text) };
-  });
+  const ids = [...tiles.keys()].sort(byPosition);
+  for (const id of ids) writeAtomic(join(dir, `${id}.json`), tileText(id, tiles.get(id)));
   for (const f of readdirSync(dir)) {
     if (FILE_NAME.test(f) && !tiles.has(f.slice(0, -'.json'.length))) rmSync(join(dir, f));
   }
-  const index = tilesIndex(files, { untilMs });
-  writeAtomic(join(dir, 'index.json'), `${formatJSON(index)}\n`);
+  const index = withTileEntries(tilesIndex(ids.map((id) => ({ id, count: tiles.get(id).length })), { untilMs }), dir);
+  writeTilesIndex(dir, index);
   return index;
 }
 
-/** The published tiles/index.json, or null when there is none yet. */
+/** The published tiles5/index.json, or null when there is none yet. */
 export function readTilesIndex(statsDir) {
   const file = join(statsDir, TILES_DIR_NAME, 'index.json');
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
@@ -209,8 +225,8 @@ export function readTilesIndex(statsDir) {
 
 /**
  * The published squares (Map name -> rows) an increment can build on: of this format, written up to the same cut-off
- * as the country files (`until`), each file there with the rows the index counts. Else null, and the run is a full
- * one.
+ * as the country files (`until`), each file there with the bytes and the rows the index names. Else null, and the run
+ * is a full one.
  */
 export function readTiles(statsDir, { until }) {
   const index = readTilesIndex(statsDir);
@@ -219,12 +235,65 @@ export function readTiles(statsDir, { until }) {
     return null;
   }
   const tiles = new Map();
-  for (const { id, count } of index.tiles) {
+  for (const { id, count, bytes, sha256 } of index.tiles) {
     const file = join(statsDir, TILES_DIR_NAME, `${id}.json`);
     if (!existsSync(file)) return null;
-    const { rows } = JSON.parse(readFileSync(file, 'utf8'));
+    const content = readFileSync(file);
+    if (content.length !== bytes || sha256Of(content) !== sha256) return null;
+    const { rows } = JSON.parse(content.toString('utf8'));
     if (rows.length !== count) return null;
     tiles.set(id, rows);
   }
   return tiles;
+}
+
+// ---- The chain: stats/index.json -> tiles5/index.json -> the squares ----------------------------------------------
+
+/** What stats/index.json says of the tiles: the hash and the size of tiles5/index.json, or null without tiles. */
+export function tilesPointer(statsDir) {
+  const file = join(statsDir, TILES_DIR_NAME, 'index.json');
+  if (!existsSync(file)) return null;
+  const bytes = readFileSync(file);
+  return { sha256: sha256Of(bytes), bytes: bytes.length };
+}
+
+/** Writes tiles5/index.json again with the entries of the squares as they are; null without tiles. */
+export function rewriteTileEntries(statsDir) {
+  const published = readTilesIndex(statsDir);
+  if (!published) return null;
+  const dir = join(statsDir, TILES_DIR_NAME);
+  const index = withTileEntries(published, dir);
+  writeTilesIndex(dir, index);
+  return index;
+}
+
+/** Where a hash or a size on the way from stats/index.json to a square does not hold, or a file is too large for the app. */
+export function chainProblems(statsDir) {
+  const problems = [];
+  const differs = (name, actual, entry) => {
+    if (actual.bytes !== entry.bytes) problems.push(`${name}: ${actual.bytes} bytes, its entry says ${entry.bytes}`);
+    else if (actual.sha256 !== entry.sha256) problems.push(`${name}: another sha256 than its entry`);
+  };
+  const tooLarge = (name, bytes, max) => {
+    if (bytes > max) problems.push(`${name}: ${bytes} bytes, the app takes at most ${max}`);
+  };
+
+  const pointer = tilesPointer(statsDir);
+  const indexFile = join(statsDir, 'index.json');
+  const named = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')).tiles5 : undefined;
+  if (pointer && !named) problems.push('stats/index.json does not name tiles5/index.json');
+  else if (!pointer && named) problems.push('stats/index.json names tiles5/index.json, but there is none');
+  else if (pointer) differs('tiles5/index.json', pointer, named);
+  if (pointer) tooLarge('tiles5/index.json', pointer.bytes, TILES_INDEX_MAX_BYTES);
+
+  const dir = join(statsDir, TILES_DIR_NAME);
+  const files = new Set(existsSync(dir) ? readdirSync(dir).filter((f) => f !== 'index.json') : []);
+  for (const entry of readTilesIndex(statsDir)?.tiles ?? []) {
+    if (!files.delete(`${entry.id}.json`)) { problems.push(`tile ${entry.id}: listed, but there is no file`); continue; }
+    const actual = tileFileEntry(dir, entry.id);
+    differs(`tile ${entry.id}`, actual, entry);
+    tooLarge(`tile ${entry.id}`, actual.bytes, TILE_MAX_BYTES);
+  }
+  for (const f of files) problems.push(`tiles5/${f}: the index does not list it`);
+  return problems;
 }
