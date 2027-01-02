@@ -216,7 +216,8 @@ lists on the Previous earthquakes screen behind it.
 
 ```
 stats/
-  index.json            # schema, window, source, assignment rule, totals, {ISO3: count} for every country
+  index.json            # schema, window, source, assignment rule, totals, {ISO3: count} for every country, and the
+                        # sha256 and size of every country file
   adm0/<ISO3>.json      # one country (every ADM0 id of index/adm0.json, zero counts included)
   tiles5/               # every event since 1936 by 5-degree square (below, "Area tiles")
 ```
@@ -249,8 +250,25 @@ id (its page is `https://earthquake.usgs.gov/earthquakes/eventpage/<id>`), the t
 magnitude, ComCat's place text as published (older ISC-GEM places carry `?` for the letters ComCat's text lost), the
 epicentre and the depth in km (`null` when unknown). Times are ISO 8601 in the proleptic Gregorian calendar, as ComCat
 publishes them (Apple's Foundation reads a date before 1582-10-15 as a Julian one: the same calendar date back, an
-instant 9 or 10 days apart). Every file is under 8 KB (the largest, the Dominican Republic's, 7,948 bytes; 1.33 MB in
-all).
+instant 9 or 10 days apart). Every country file is under 8 KB (the largest, the Dominican Republic's, 7,948 bytes;
+1.33 MB in all), `index.json` about 33 KB.
+
+**File hashes** — `index.json` names the exact bytes of every country file of the same commit, so a reader that trusts an
+`index.json` can check any file it gets from a mirror:
+
+```json
+{
+  "filePath": "adm0/{ISO3}.json",
+  "files": { "ABW": {"sha256":"<64 hex digits>","bytes":3619}, … }
+}
+```
+
+`files` has one entry for every country of `countries`, and none without a file. Read both files at one commit
+(`@<commit>` instead of `@main`): a mirror may serve a branch's files from different months. In older commits
+`files` was the path pattern (a string) that is now `filePath`; such an index has no hashes. `schemaVersion` stays 1, as
+the country files did not change. A build writes the country files first and `index.json` last, over the files as they
+are on the disk; a run that stops in between leaves the older index, which the tests then refuse. After any change to a
+country file outside a build, `npm run stats -- --files-only` writes the entries again.
 
 **Window** (SHLTR-120) — from the earliest year ComCat has. Its earliest earthquake of M4.5+, and its earliest event of
 any kind, is the M4.9 of 1568-01-01 near Moodus, Connecticut (`ushis15680101000000000`); the window opens at
@@ -292,7 +310,8 @@ npm run stats -- --full       # everything since 1500 (cached pages before the r
 npm run stats -- --until=2026-10-06   # a fixed cutoff: the same cutoff gives the same files
 npm run stats -- --accept-drop        # publish although the plausibility checks fail (below; review the log first)
 # every `npm run stats` also writes the area tiles, stats/tiles5/ (below, "Area tiles")
-npm run test:stats            # unit tests, the real-polygon assignments, the published files' schema and totals
+npm run stats -- --files-only         # no download: only the sha256 and size entries of index.json, from the files
+npm run test:stats            # unit tests, the real-polygon assignments, the published files' schema, totals and hashes
 npm run stats:verify          # compare with ComCat /count (below)
 npm run stats:verify -- --window   # the same, bounded to the last build's window and 3 countries (the workflow's check)
 ```
@@ -347,14 +366,17 @@ the run's window against the download (short by more than the window tolerance f
 window's years against a recount of its events, and checks the area tiles. It reads the pages the build cached and asks ComCat 3 `/count`s; the
 full verification below would read the whole catalogue again (219 page requests on a fresh runner). Checked
 2026-10-14 on a copy of the files: a full and then an incremental build to 2026-10-14, each verified with 3 requests,
-every box and every window bin equal. The runner image is pinned (`ubuntu-24.04`, HYG-5).
+every box and every window bin equal. When `main` moved during the run, the workflow rebases its commit and runs the
+tests again before it pushes. The runner image is pinned (`ubuntu-24.04`, HYG-5).
 Other changes reach `main` through a pull request; this workflow pushes `stats/` to `main` itself with the default
 `GITHUB_TOKEN` (`contents: write`): `main`'s ruleset forbids only deletion and non-fast-forward updates, and the
 repository does not let Actions open pull requests. No other secret. GitHub pauses scheduled workflows of a public
 repository after 60 days without activity; the monthly commit is that activity. `.github/workflows/stats-ci.yml` runs
 `npm run test:stats` on every change to the pipeline or the files, and `.github/workflows/ci.yml` runs those tests and
 `npm run test:pipeline` on every pull request. Every action in the workflows is pinned by commit;
-`.github/dependabot.yml` proposes updates weekly.
+`.github/dependabot.yml` proposes updates weekly. It does not propose better-sqlite3: a newer one
+can bring another SQLite, which writes the place names pack with other bytes, so it is updated together with a new places
+release.
 
 **Verification** (2026-10-17, cutoff 2026-10-17 00:00 UTC, `npm run stats:verify`): the whole download equals ComCat's
 own count (312,148 events since 1500), and inside each sample country's box the download equals ComCat's `/count`

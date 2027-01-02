@@ -9,12 +9,15 @@
 //   --until=YYYY-MM-DD   the cutoff (exclusive, 00:00 UTC; default today) — the same cutoff gives the same files
 //   --accept-drop        publish even when the window count or the comparison with the previous files fails (after
 //                        reviewing a genuine large ComCat revision in the log); an empty page still fails
+//   --files-only         no download: writes index.json again with the sha256 and size of every country file as it is
 //
 // A run falls back to --full by itself when there is no previous index, or it was built with another schema,
 // assignment rule or region set, or when the previous tiles are missing or of another run. It fails (exit 1, nothing
 // written) on an empty page, a window short of ComCat's own count (per era), an earthquake ComCat lists before the
 // window start, counts that drop implausibly against the previous files (plausibility.mjs, thresholds in config.mjs; a
 // window opened earlier is compared over the previous window's years), or tiles that fail their checks (tiles5.mjs).
+// The country files are written first and index.json last, with the sha256 and size of each of them as read back from the
+// disk (withFileEntries): an index never names bytes that were not written.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -39,6 +42,10 @@ const DAY = 86_400_000;
 
 function parseArgs(argv) {
   const args = { full: false, until: null, acceptDrop: false };
+  if (argv.includes('--files-only')) {
+    if (argv.length > 1) throw new Error('--files-only takes no other argument');
+    return { filesOnly: true };
+  }
   for (const a of argv) {
     if (a === '--full') args.full = true;
     else if (a === '--accept-drop') args.acceptDrop = true;
@@ -74,6 +81,27 @@ function writeAtomic(file, text) {
   const tmp = `${file}.tmp`;
   writeFileSync(tmp, text);
   renameSync(tmp, file);
+}
+
+/**
+ * `index` with `filePath` (where a country's file is, relative to index.json) and `files`, one entry per country of
+ * `countries`: { ISO3: { sha256, bytes } } of the file's exact bytes in `adm0Dir`. Call it after the files are written.
+ * A country without a file is an error.
+ */
+export function withFileEntries({ filePath, files, ...index }, adm0Dir) {
+  const entry = (id) => {
+    const bytes = readFileSync(join(adm0Dir, `${id}.json`));
+    return [id, { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length }];
+  };
+  return { ...index, filePath: 'adm0/{ISO3}.json', files: Object.fromEntries(Object.keys(index.countries).map(entry)) };
+}
+
+/** --files-only: the published index with the entries of the country files as they are, everything else unchanged. */
+export function rewriteFileEntries({ log = console.log } = {}) {
+  const index = withFileEntries(JSON.parse(readFileSync(STATS_INDEX, 'utf8')), STATS_ADM0_DIR);
+  writeAtomic(STATS_INDEX, `${formatJSON(index)}\n`);
+  log(`▶ wrote stats/index.json: ${Object.keys(index.files).length} file entries`);
+  return index;
 }
 
 /** Problems found before any write: an error unless `acceptDrop`, which logs them as warnings. `outcome` says what the
@@ -221,7 +249,9 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
   for (const { c, file, agg } of aggregates) {
     writeAtomic(file, `${formatJSON(countryDocument({ id: c.id, name: c.name, agg, sinceMs: SINCE_MS, untilMs }))}\n`);
   }
-  const index = {
+  const written = writeTiles(STATS_DIR, tiles, { untilMs });
+  // Last, over the files just written.
+  const index = withFileEntries({
     schemaVersion: SCHEMA_VERSION,
     generatedAt: isoSeconds(Math.floor(Date.now() / 1000) * 1000),
     since: isoSeconds(SINCE_MS),
@@ -233,14 +263,11 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
     source: SOURCE,
     lastRun: { mode, windowStart: isoSeconds(windowStartMs), windowEvents: events.length },
     assignment: fingerprint,
-    files: 'adm0/{ISO3}.json',
     total: assigned + unassignedAgg.total,
     assigned,
     unassigned: { total: unassignedAgg.total, histogram: unassignedAgg.histogram },
     countries: totals,
-  };
-  mkdirSync(STATS_DIR, { recursive: true });
-  const written = writeTiles(STATS_DIR, tiles, { untilMs });
+  }, STATS_ADM0_DIR);
   writeAtomic(STATS_INDEX, `${formatJSON(index)}\n`);
   log(`▶ wrote ${regions.countries.length} country files + stats/index.json: total ${index.total}, assigned ${assigned}`);
   log(`▶ wrote ${written.tiles.length} tiles + stats/tiles5/index.json: ${written.total} events since ${written.firstYear}, `
@@ -250,7 +277,11 @@ export async function build({ full = false, until = null, acceptDrop = false, lo
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  build(parseArgs(process.argv.slice(2))).catch((err) => {
+  const run = async () => {
+    const args = parseArgs(process.argv.slice(2));
+    return args.filesOnly ? rewriteFileEntries() : build(args);
+  };
+  run().catch((err) => {
     console.error(err);
     process.exit(1);
   });
